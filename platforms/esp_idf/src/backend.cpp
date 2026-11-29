@@ -70,16 +70,19 @@ bool CheckedAS5600::begin(const AxisPins& pins) {
     Sensor::init();
     return healthy_;
 }
+bool CheckedAS5600::verify_magnet() {
+    uint8_t status = 0;
+    if (!healthy_ || !read(0x0B, &status, 1) || (status & 0x38) != 0x20) {
+        healthy_ = false;
+        gate_.off();
+    }
+    return healthy_;
+}
 float CheckedAS5600::getSensorAngle() {
     if (!healthy_) return last_angle_;
     uint8_t raw[2] = {};
     if (!read(0x0C, raw, 2)) { healthy_ = false; gate_.off(); return last_angle_; }
-    if (++reads_ % 100 == 0) {
-        uint8_t status = 0;
-        if (!read(0x0B, &status, 1) || (status & 0x38) != 0x20) {
-            healthy_ = false; gate_.off(); return last_angle_;
-        }
-    }
+    if (++reads_ % 100 == 0 && !verify_magnet()) return last_angle_;
     last_angle_ = static_cast<float>(((raw[0] & 15) << 8) | raw[1]) * (6.28318530718f / 4096.0f);
     return last_angle_;
 }
@@ -147,6 +150,7 @@ bool Backend::start() {
     if (example_.mode == Mode::diagnostics) return false;
     for (unsigned i = 0; i < example_.axes; ++i) {
         if (axes_[i].sensor) {
+            if (!axes_[i].sensor->verify_magnet()) return false;
             axes_[i].sensor->update();
             if (!axes_[i].sensor->healthy()) return false;
         }

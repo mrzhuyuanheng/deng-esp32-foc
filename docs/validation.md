@@ -1,6 +1,6 @@
 # 验证记录
 
-日期：2026-11-29。此记录区分构建验证与实物验证。
+日期：2026-11-29至2026-11-30。此记录区分构建验证与实物验证。
 
 ## 环境
 
@@ -12,15 +12,28 @@
 
 ## 已完成
 
-- `00_board_check`：完整ESP32编译、链接、分区容量检查通过，app binary 464912字节。
-- `05_openloop_velocity`：完整ESP32编译、链接、分区容量检查通过。
+- 全部11个示例完成ESP32编译、链接及分区容量检查；启动前磁场复查改动已包含在各固件中。
 - C++17核心测试通过：命令解析、NaN/越界目标拒绝、故障锁定、启停状态、双轴目标独立、位置启动保持、V4引脚映射。
   本机使用Zig 0.14.1的C++前端，开启`-Wall -Wextra -Werror`且不关闭assert。
 - 11个独立示例目录和core/board平台边界检查通过。
 - 12份数据手册PDF文件头及SHA256检查通过。
 - 构建脚本支持`example -p PORT flash monitor`的参数顺序；本轮未执行烧录。
 
-其余示例的独立完整构建正在验证，最终结果将更新到本文件。
+| 示例 | 完整构建 | app大小（字节） |
+|---|---|---|
+| `00_board_check` | 通过 | 464944 |
+| `05_openloop_velocity` | 通过 | 464944 |
+| `06_position_voltage` | 通过 | 464976 |
+| `07_velocity_voltage` | 通过 | 464976 |
+| `08_current_torque` | 通过 | 464976 |
+| `09_velocity_current` | 通过 | 464976 |
+| `09_position_current` | 通过 | 464976 |
+| `09_position_torque` | 通过 | 464976 |
+| `10_dual_position_current` | 通过 | 464992 |
+| `11_svpwm_current` | 通过 | 464976 |
+| `11_dual_svpwm_current` | 通过 | 464976 |
+
+各产物校验值见 `validation-results.json`。二进制、下载组件和构建目录不纳入Git；校验值仅记录本轮产物，不保证不同时间/环境构建逐字节一致。
 GitHub Actions矩阵已配置；本地验证不代表GitHub云端工作流已经执行。
 
 ## 尚未验证

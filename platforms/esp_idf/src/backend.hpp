@@ -29,6 +29,7 @@ class CheckedAS5600 : public Sensor {
 public:
     explicit CheckedAS5600(Gate& gate) : gate_(gate) {}
     bool begin(const AxisPins&);
+    bool verify_magnet();
     float getSensorAngle() override;
     bool healthy() const { return healthy_; }
 private:
