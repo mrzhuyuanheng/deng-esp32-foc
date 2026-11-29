@@ -1,0 +1,134 @@
+[
+  {
+    "part": "ESP32-WROOM-32",
+    "file": "esp32-wroom-32.pdf",
+    "url": "https://www.espressif.com/sites/default/files/documentation/esp32-wroom-32_datasheet_en.pdf",
+    "sha256": "fe7dced2f6077f983dcd7df0e72b6f6c8b7b77fd6de2ff1a0efceffe3fd1e1fa",
+    "pages": 46,
+    "retrieved": "2026-11-29",
+    "source": "manufacturer",
+    "first_page": "ESP32-WROOM-32\nDatasheet Version 3.8\nwww.espressif .com\nNOT RECOMMENDED\nFOR NEW DESIGNS\n(NRND)",
+    "notes": "原理图标注的模块系列；实物后缀仍需核对。"
+  },
+  {
+    "part": "ESP32-WROOM-32E/32UE",
+    "file": "esp32-wroom-32e-32ue.pdf",
+    "url": "https://www.espressif.com/sites/default/files/documentation/esp32-wroom-32e_esp32-wroom-32ue_datasheet_en.pdf",
+    "sha256": "4c7a345d1c1bfec34c38665639e39a7f43b79a35a12f6adcc2c7c0f83850f8b8",
+    "pages": 52,
+    "retrieved": "2026-11-29",
+    "source": "manufacturer",
+    "first_page": "ESP32-WROOM-32E\nESP32-WROOM-32UE\nDatasheet Version 2. 1\n2.4 GHz Wi-Fi + Bluetooth ® + Bluetooth LE module\nBuilt around ESP32 series of SoCs, Xtensa ® dual-core 32-bit LX6 microprocessor\n4/8/16 MB flash available\n26 GPIOs, rich set of peripherals\nOn-b",
+    "notes": "产品手册出现的模块系列；并不代表检测到了实物型号。"
+  },
+  {
+    "part": "INA240",
+    "file": "ina240.pdf",
+    "url": "https://www.ti.com/lit/ds/symlink/ina240.pdf",
+    "sha256": "0ed9568bacb908c3d8476ddc2dd1e76134995ed2af1d55590d950b9f1daa64e9",
+    "pages": 39,
+    "retrieved": "2026-11-29",
+    "source": "manufacturer",
+    "first_page": "INA240 –4-V to 80-V, Bidirectional, Ultra-Precise Current Sense Amplifier With \nEnhanced PWM Rejection\n1 Features\n• Enhanced PWM Rejection\n• Excellent CMRR:\n– 132-dB DC CMRR\n– 93-dB AC CMRR at 50 kHz\n• Wide Common-Mode Range: –4 V to 80 V\n• Accuracy:",
+    "notes": "覆盖A1/A2/A3/A4；课程增益50对应A2，需核对模块。"
+  },
+  {
+    "part": "TPS54302",
+    "file": "tps54302.pdf",
+    "url": "https://www.ti.com/lit/ds/symlink/tps54302.pdf",
+    "sha256": "d81679ba6ba0a366e372ff8184c4e4b6c20383bdad41c90d636b75d097ae51b8",
+    "pages": 32,
+    "retrieved": "2026-11-29",
+    "source": "manufacturer",
+    "first_page": "TPS54302 4.5V to 28V Input, 3A Output, EMI-Friendly\nSynchronous Step-Down Converter\n1 Features\n• 4.5V to 28V wide input voltage range\n• Integrated 85mΩ and 40mΩ MOSFETs for 3A, \ncontinuous output current\n• Low 2μA shutdown, 45μA quiescent current\n• I",
+    "notes": "对应器件系列资料。"
+  },
+  {
+    "part": "ESP32",
+    "file": "esp32.pdf",
+    "url": "https://www.espressif.com/sites/default/files/documentation/esp32_datasheet_en.pdf",
+    "sha256": "a7917e6b47528c9dcab06837a49d452e582751335797db879f1cf2d17cd29adf",
+    "pages": 78,
+    "source": "manufacturer",
+    "retrieved": "2026-11-29",
+    "first_page": "ESP32 Series\nDatasheet Version 5.3\n2.4 GHz Wi-Fi + Bluetooth ® + Bluetooth LE SoC\nIncluding:\nESP32-D0WD-V3\nESP32-U4WDH\nESP32-S0WD – Not Recommended for New Designs (NRND)\nESP32-D0WD – Not Recommended for New Designs (NRND)\nESP32-D0WDQ6 – Not Recommen",
+    "notes": "对应器件系列资料。"
+  },
+  {
+    "part": "AS5600",
+    "file": "as5600.pdf",
+    "url": "https://raw.githubusercontent.com/SeeedDocument/Grove-12-bit-Magnetic-Rotary-Position-Sensor-AS5600/master/res/Magnetic%20Rotary%20Position%20Sensor%20AS5600%20Datasheet.pdf",
+    "sha256": "7a676482eb5730bb9905c3bfe51ddec2b2d2ab548ad21cbee079a2d6a2e1895a",
+    "pages": 43,
+    "source": "Seeed mirror",
+    "retrieved": "2026-11-29",
+    "first_page": "ams Datasheet Page 1\n[v1-06] 2018-Jun-20 Document Feedback\nAS5600\n12-Bit Programmable Contactless \nPotentiometer\nThe AS5600 is an easy to program magnetic rotary position \nsensor with a high-resolution 12-bit analog or PWM output. This \ncontactless s",
+    "notes": "对应器件系列资料。"
+  },
+  {
+    "part": "WS2812B",
+    "file": "ws2812b.pdf",
+    "url": "https://cdn-shop.adafruit.com/datasheets/WS2812B.pdf",
+    "sha256": "670517e400d01f76e91187e173c9bb105e5470741604f81243364c5f13d37448",
+    "pages": 5,
+    "source": "Adafruit mirror",
+    "retrieved": "2026-11-29",
+    "first_page": "                                                                       WS2812B                   Intelligent control LED  \nintegrated light source \n \nFeatures and Benefits \n Intelligent reverse connect protection, the power supply reverse connection",
+    "notes": "系列参考手册；图纸写XL-3528RGBW-WS2812B，封装/修订以实物为准。"
+  },
+  {
+    "part": "BL9342",
+    "file": "bl9342.pdf",
+    "url": "https://datasheet.lcsc.com/datasheet/pdf/f7923384011fcd7e512634d5f97e2795.pdf?productCode=C93176",
+    "sha256": "f05713c35e4f834e4d0203a7b90fdc8d2d91624f847d466d320e531687f22efe",
+    "pages": 10,
+    "source": "LCSC manufacturer datasheet mirror",
+    "retrieved": "2026-11-29",
+    "first_page": "                                                                    \nBL9342 降压型电源芯片 \nwww.belling.com.cn                          1                              V1.3 \nBL9342 40V , 600mA 降压型稳压电路 \n概述 \nBL9342是一款内部集成有高边高压功率MOSFET的高频率(1.8MHz)降压\n型开关稳压器。 提供单",
+    "notes": "对应器件系列资料。"
+  },
+  {
+    "part": "XC6210B332MR",
+    "file": "xc6210.pdf",
+    "url": "https://datasheet.lcsc.com/datasheet/pdf/a1115f6e8a0c4f10657be7a976aed6df.pdf?productCode=C424705",
+    "sha256": "c83318855bc5eab7f6862fc40b1348c72a22b784d34774fa28781225354e0f90",
+    "pages": 27,
+    "source": "LCSC manufacturer datasheet mirror",
+    "retrieved": "2026-11-29",
+    "first_page": " \n \n \n1/27 \nXC6210 Series \nHigh Current, High Speed LDO Regulators \n˙FEATURES\nMaximum Output Current : More than 700mA  \n  (800mA limit, TYP.) \n  (1.60V<\nVOUT<5.00V) \nDropout Voltage : 50mV @ 100mA \n : 100mV @ 200mA \nOperating Voltage Range : 1.50V ~",
+    "notes": "对应器件系列资料。"
+  },
+  {
+    "part": "CH340K",
+    "file": "ch340.pdf",
+    "url": "https://datasheet.lcsc.com/datasheet/pdf/a3b2ca2c7638da2635df3f5b1d90bcc0.pdf?productCode=C968586",
+    "sha256": "6a6922d3c4de2d4fc9b7fb2c938985d2bbd73cd381813f10e940b492baebb7c0",
+    "pages": 10,
+    "source": "LCSC manufacturer datasheet mirror",
+    "retrieved": "2026-11-29",
+    "first_page": "CH340 手册（一） １\nUSB 转串口芯片CH340 \n手册 \n版本：3D \nhttps://wch.cn \n1、概述 \nCH340 是一个USB 总线的转接芯片，实现USB 转串口或者USB 转打印口。 \n在串口方式下，CH340 提供常用的MODEM 联络信号，用于为计算机扩展异步串口，或者将普通的\n串口设备直接升级到USB 总线。有关USB 转打印口的说明请参考手册（二）CH340DS2。 \n \n \n \n \n \n \n \n \n \n2、特点 \n● 全速 USB 设备接口，兼容USB V2.",
+    "notes": "CH340系列手册，正文包含CH340K引脚和专属说明。"
+  },
+  {
+    "part": "FD6287T",
+    "file": "fd6287.pdf",
+    "url": "https://datasheet.lcsc.com/datasheet/pdf/c198b412301efa60bf929df90740dd37.pdf?productCode=C2688380",
+    "sha256": "e58825b47521d8ae07768f7b7906e37fe2fdaba99a76f33f43672d1199078ebe",
+    "pages": 10,
+    "source": "LCSC manufacturer datasheet mirror",
+    "retrieved": "2026-11-29",
+    "first_page": "FD6287T \n  \n \n  \nwww.fortiortech.com \nFD6287T 三相 250V 栅极驱动器 \n概述 \nFD6287T 是一款集成了三个独立的半桥\n栅极驱动集成电路芯片，专为高压、高速驱\n动MOSFET 设计， 可在高达+250V 电压下工作。 \nFD6287T 内置 VCC/VBS 欠压（UVLO）保\n护功能，防止功率管在过低的电压下工作。 \nFD6287T 内置直通防止和死区时间， 防\n止被驱动的高低侧 MOSFET 直通，有效保护\n功率器件。 \nFD6287T 内",
+    "notes": "原理图简写FD6287，取得TSSOP-20版FD6287T手册；上板前核对丝印/封装。"
+  },
+  {
+    "part": "WSD4070DN33",
+    "file": "wsd4070dn33.pdf",
+    "url": "https://datasheet.lcsc.com/datasheet/pdf/9957f1e1c471edafe9ac22ea7536329a.pdf?productCode=C719095",
+    "sha256": "281e7f56465be219cce3c98edf02c18c5eb83ef61fe89ef25e92ad4a02003e85",
+    "pages": 7,
+    "source": "LCSC manufacturer datasheet mirror",
+    "retrieved": "2026-11-29",
+    "first_page": "WSD4070DN33 \nN-Channel MOSFET\nPage 1 \n Rev 3.0: Jan. 2024 \nwww.winsok.tw \nGeneral Description \nThe WSD4070DN33 is the highest performance \ntrench N-Channel MOSFETs with extreme high cell \ndensity, which provide excellent RDS(ON) and gate \ncharge for ",
+    "notes": "原理图仅写WSD4070DN。此为可取得的DN33版本，不能据此认定实物封装或额定电流相同。"
+  }
+]

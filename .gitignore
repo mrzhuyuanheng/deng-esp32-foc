@@ -1,0 +1,13 @@
+**/build*/
+**/managed_components/
+**/sdkconfig
+**/sdkconfig.old
+.venv/
+.cache/
+__pycache__/
+*.pyc
+*.elf
+*.bin
+*.map
+*.log
+.DS_Store

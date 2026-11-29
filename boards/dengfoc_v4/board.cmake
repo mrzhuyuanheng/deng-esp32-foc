@@ -1,0 +1,1 @@
+set(FOC_BOARD_TARGET "esp32")

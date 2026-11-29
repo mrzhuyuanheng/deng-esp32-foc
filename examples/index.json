@@ -1,0 +1,90 @@
+[
+  {
+    "name": "00_board_check",
+    "mode": "diagnostics",
+    "axes": 2,
+    "modulation": "sine",
+    "description": "板级检测：双 AS5600 与四路相电流，始终禁止功率输出",
+    "source": "硬件预检"
+  },
+  {
+    "name": "05_openloop_velocity",
+    "mode": "open_velocity",
+    "axes": 1,
+    "modulation": "sine",
+    "description": "单电机开环速度",
+    "source": "第五章"
+  },
+  {
+    "name": "06_position_voltage",
+    "mode": "position_voltage",
+    "axes": 1,
+    "modulation": "sine",
+    "description": "位置误差直接产生 q 轴电压",
+    "source": "第六章两种代码组织合并为一个功能示例"
+  },
+  {
+    "name": "07_velocity_voltage",
+    "mode": "velocity_voltage",
+    "axes": 1,
+    "modulation": "sine",
+    "description": "速度闭环，输出 q 轴电压",
+    "source": "第七章"
+  },
+  {
+    "name": "08_current_torque",
+    "mode": "torque_current",
+    "axes": 1,
+    "modulation": "sine",
+    "description": "dq 电流闭环，目标为 Iq",
+    "source": "第八章"
+  },
+  {
+    "name": "09_velocity_current",
+    "mode": "velocity_current",
+    "axes": 1,
+    "modulation": "sine",
+    "description": "速度—电流级联控制",
+    "source": "第九章速度模式"
+  },
+  {
+    "name": "09_position_current",
+    "mode": "position_current",
+    "axes": 1,
+    "modulation": "sine",
+    "description": "位置—速度—电流级联控制",
+    "source": "第九章默认模式"
+  },
+  {
+    "name": "09_position_torque",
+    "mode": "position_torque",
+    "axes": 1,
+    "modulation": "sine",
+    "description": "位置误差直接产生 Iq 目标",
+    "source": "第九章力位模式"
+  },
+  {
+    "name": "10_dual_position_current",
+    "mode": "position_current",
+    "axes": 2,
+    "modulation": "sine",
+    "description": "双电机位置—速度—电流控制",
+    "source": "第十章"
+  },
+  {
+    "name": "11_svpwm_current",
+    "mode": "torque_current",
+    "axes": 1,
+    "modulation": "space_vector",
+    "description": "单电机 SVPWM 电流力矩",
+    "source": "第十一章单电机扩展"
+  },
+  {
+    "name": "11_dual_svpwm_current",
+    "mode": "torque_current",
+    "axes": 2,
+    "modulation": "space_vector",
+    "description": "双电机 SVPWM 电流力矩",
+    "source": "第十一章双电机示例；原目录重复 .ino 合并"
+  }
+]
