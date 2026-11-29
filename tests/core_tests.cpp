@@ -1,5 +1,5 @@
 #include "foc/types.hpp"
-#include "foc/board.hpp"
+#include "foc/idf_board.hpp"
 #include <cassert>
 #include <cmath>
 #include <cstdio>

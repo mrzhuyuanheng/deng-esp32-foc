@@ -1,56 +1,48 @@
-# 架构和扩展
+# 平台、板级与控制逻辑
 
-## 依赖方向
-
-examples -> platform app -> foc_core + board + esp_simplefoc
-
-core 定义 `MotorPort`，不包含 FreeRTOS、ESP-IDF、Arduino 或 STM32 头文件。
-platform 实现电机端口及任务/通信；board 只给出连线、公共资源、采样电阻等板级事实。
-电机极对数、供电、输出限值、PID 是应用配置，不硬编码成 board 属性。
+依赖方向：平台应用选择共享 example，构造 Engine 和具体 Hardware；Engine 只调用公共接口。
+算法/PID/对齐/限幅/状态机不再藏在 ESP32 backend 内。
 
 ```mermaid
 flowchart TD
-  E[独立 examples] --> P[ESP-IDF platform]
-  P --> C[可移植 core / MotorPort]
-  P --> B[boards / DengFOC V4]
-  P --> F[官方 esp_simplefoc 算法与 PWM / ADC]
-  P --> I[AS5600 I2C / FreeRTOS / UART]
-  S[未来 STM32 platform] -. 实现同一接口 .-> C
+    E[examples 模式与轴数] --> A[平台应用/命令/调度]
+    A --> C[core Engine + Session]
+    C --> S[本地 SimpleFOC 算法子集]
+    C --> H[公共 Hardware 接口]
+    I[ESP-IDF MCPWM/I2C/ADC] -.实现.-> H
+    T[STM32 Cube 回调接入] -.实现.-> H
+    B[boards 板级接线与资源] --> I
+    B2[后续 STM32 board] -.绑定.-> T
 ```
 
-`espressif/arduino-foc`是官方组件依赖的算法库名称，本工程不链接Arduino core，也没有setup/loop。
-ESP32上的Arduino本身同样运行于FreeRTOS之上。迁到ESP-IDF的意义是明确调度、采样、驱动和资源边界，
-不代表只换框架就必然提高性能。高带宽电流控制仍需同步采样、时序测量和控制参数整定。
+`core/include/foc/hal.hpp` 中的 Hardware 使用 SI 单位和逻辑轴编号，不包含 GPIO、HAL 句柄、
+FreeRTOS 或 SDK 类型：三相占空比、单圈角度、双相 ADC 电压、微秒时钟、延时、使能及停止代数。
+外设返回失败时，公共控制层锁存故障并关闭使能。平台的 gate 比较/使能必须在与 emergency_stop
+相同的临界区内完成，阻止一条较早的 start 在停止之后重新使能。
 
-## 添加 board
+Engine 含具体控制逻辑：传感器多圈跟踪、Clarke/Park、SinePWM/SVPWM、电流 PI、速度 PI、
+位置控制、偏移采样、方向/电角度/电流相序对齐。复用来源见 `third_party/simplefoc/UPSTREAM.md`。
+SimpleFOC 类型不暴露在公共 API。Session 负责解析目标、边界检查、状态转换和故障锁存。
 
-1. 建立 `boards/<name>/board.cpp`，实现 `foc::board()`。
-2. 增加 `board.cmake` 声明真实芯片 target，核对 PWM、编码器总线、ADC 和使能极性。
-3. `python tools/build.py <example> --board <name> build` 使用独立配置目录。
-4. 若目标不是经典 ESP32，使用对应 IDF target 并检查 MCPWM 数量；本版 platform 强制 MCPWM，
-   不会悄悄降级 LEDC。当前所有课程示例只承诺经典 ESP32 的编译基线。
+初始化允许堆分配，稳定控制循环不分配。当前时钟适配是进程级单例，因此每个固件只允许一个
+Engine，其中最多两个电机轴；初始化、销毁及控制调用必须串行。中断只调用平台紧急关使能接口。
+STM32 不强制 RTOS，裸机循环也可以；需要可靠的微秒时钟和有界的控制调度。
 
-## 添加平台
+## Board 与 platform
 
-实现新的 `MotorPort` 和 `run_example()`、调度/串口及构建入口。STM32 HAL/LL 的
-PWM、ADC触发、编码器、计时均应留在新 platform 内。可复用 core 与示例语义，不能把 ESP32
-的引脚编号、FreeRTOS 配置或厂商组件直接带到 STM32。
+`boards/dengfoc_v4/esp_idf.cpp` 是 ESP32 板级描述，`board.cmake` 指定真实芯片 target。
+增加 ESP-IDF board 时提供同样的描述、原理图依据、资源与实测记录；platform 决定如何驱动这些资源。
+当前 ESP32 驱动使用 ADC1 line-fitting 和两个 MCPWM group，不能因一个新 board 文件就宣称支持
+所有 ESP32 系列。需先验证芯片外设能力，必要时在 platform 内增加实现。
 
-## 调度
+STM32 board 后续放在 `boards/<name>/`，实现回调并保存 CubeMX 的 `.ioc` 和接入说明。
+TIM/ADC/I2C 实例、触发源、DMA、GPIO 和驱动使能由具体板级代码选择，核心不需要条件编译。
+尚未选择型号时不生成猜测性的引脚或 Cube 工程。
 
-当前是任务上下文的 1ms 目标控制周期，UART RX 单独任务；所有 SimpleFOC 对象仅控制任务访问。
-串口停止直接拉低板级公共使能，并用 epoch 丢弃停止前排队的启动命令；因此可在阻塞校准期间停机。
-电机和 ADC/I2C 初始化仅在启动阶段分配对象，控制循环不动态创建对象。
-status 输出 last period / max step / overrun，连续10次计算超过1ms锁存停机。
-此基线没有硬件同步 ADC/PWM 电流采样、没有 ISR 电流环，不能声称20kHz闭环。
-PWM是20kHz；控制更新目标是1kHz，须以实测为准。串口输出亦会引入周期扰动。
+## 调度与精度
 
-## 官方组件适配点
-
-- 复用 `BLDCMotor`、`BLDCDriver3PWM`、`InlineCurrentSense`。
-- `esp_simplefoc 1.4.2` 的 3PWM 实现以 `_PWM_FREQUENCY` 固定20kHz，本工程不设置无效的30kHz属性。
-- AS5600 使用独立 IDF 新 I2C 驱动实现 `Sensor` 接口，增加事务超时、磁场状态和失败锁存。
-  不把读取失败的 -1 rad 当作有效角度。此适配不是另一套 FOC 算法。
-- 相电流使用官方 ADC oneshot + 校准；两相顺序采样，不是同时采样。
-- 不给每个驱动对象配置 GPIO12。公共使能只由 Gate 管理，单轴故障也关闭全板。
-- dq 电流环与课程的简化 Iq 环不同，PI参数需重新整定；角度/速度使用 rad、rad/s。
+ESP32 使用原生 MCPWM 20 kHz，任务控制周期目标 1 ms；ADC 两相顺序转换，尚未 PWM 同步。
+任务间隔超过 5 ms 或连续 10 次控制执行超过 1 ms 时锁存停止。串口输出可能影响周期，状态命令应适量。
+默认对齐是阻塞流程，UART stop 仍可在另一个任务切断公共使能；STM32 须从中断/独立任务提供同等停止入口。
+迁移到 IDF 本身不保证控制带宽提升；Arduino-ESP32 也运行于 FreeRTOS 之上。高速电流环还需要
+同步采样、角度延时处理、时序测量、参数整定及硬件保护。

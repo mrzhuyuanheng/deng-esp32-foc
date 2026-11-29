@@ -1,5 +1,6 @@
 #include "foc/app.hpp"
-#include "backend.hpp"
+#include "hardware.hpp"
+#include "foc/engine.hpp"
 #include "sdkconfig.h"
 #include "driver/uart.h"
 #include "driver/uart_vfs.h"
@@ -13,7 +14,7 @@
 namespace foc {
 namespace {
 struct Event { Command command; uint32_t epoch; };
-idf::Gate gate;
+idf::Hardware hardware;
 QueueHandle_t commands;
 
 void serial_reader(void*) {
@@ -31,10 +32,10 @@ void serial_reader(void*) {
                 auto c = parse_command(line);
                 if (c.kind == CommandKind::stop) {
                     // Cut both bridges immediately, even inside initFOC() calibration.
-                    gate.emergency_stop();
+                    hardware.emergency_stop();
                     xQueueReset(commands);
                 }
-                Event e {c, gate.epoch()};
+                Event e {c, hardware.stop_generation()};
                 if (xQueueSend(commands, &e, 0) != pdTRUE) std::puts("command queue full; retry");
             }
             length = 0; overflow = false;
@@ -44,11 +45,11 @@ void serial_reader(void*) {
         }
     }
 }
-void print_status(const Example& e, const Session& session, const idf::Backend& backend,
+void print_status(const Example& e, const Session& session, const Engine& backend,
                   uint32_t max_step_us, uint32_t overruns, uint32_t period_us) {
     std::printf("example=%s state=%s gate=%d step_max_us=%lu period_last_us=%lu overruns=%lu\n",
         e.name, session.state() == State::running ? "running" : session.state() == State::fault ? "fault" : "ready",
-        gate.enabled(), static_cast<unsigned long>(max_step_us), static_cast<unsigned long>(period_us),
+        hardware.gate_enabled(), static_cast<unsigned long>(max_step_us), static_cast<unsigned long>(period_us),
         static_cast<unsigned long>(overruns));
     for (unsigned i = 0; i < e.axes; ++i) {
         const auto& s = backend.sample(i);
@@ -62,14 +63,21 @@ void print_status(const Example& e, const Session& session, const idf::Backend& 
 }
 void run_example(const Example& example) {
     setvbuf(stdout, nullptr, _IOLBF, 0);
-    if (!gate.init(board())) { std::puts("board GPIO init failed"); return; }
     const auto& b = board();
-    std::printf("\n%s | %s | ESP-IDF + esp_simplefoc 1.4.2 | 20kHz MCPWM\n", b.name, example.name);
+    std::printf("\n%s | %s | FOC portable core + ESP-IDF | 20kHz MCPWM\n", b.name, example.name);
     std::printf("supply=%.2fV output_limit=%.2fV current_limit=%.3fA shunt=%dmOhm gain=%d\n",
         CONFIG_FOC_BUS_MV / 1000.0, CONFIG_FOC_OUTPUT_MV / 1000.0, CONFIG_FOC_CURRENT_MA / 1000.0,
         CONFIG_FOC_SHUNT_MOHM, CONFIG_FOC_CURRENT_GAIN);
     std::puts("Boot is DISABLED. Verify wiring and menuconfig before start. Calibration can move the rotor.");
-    static idf::Backend backend(example, gate);
+    Config config;
+    config.bus_voltage=CONFIG_FOC_BUS_MV/1000.0f;config.voltage_limit=CONFIG_FOC_OUTPUT_MV/1000.0f;
+    config.alignment_voltage=CONFIG_FOC_ALIGN_MV/1000.0f;config.current_limit=CONFIG_FOC_CURRENT_MA/1000.0f;
+    config.velocity_limit=CONFIG_FOC_SPEED_LIMIT;config.shunt_ohms=CONFIG_FOC_SHUNT_MOHM/1000.0f;
+    config.amplifier_gain=CONFIG_FOC_CURRENT_GAIN;config.pole_pairs={CONFIG_FOC_POLE_PAIRS_M0,CONFIG_FOC_POLE_PAIRS_M1};
+    config.current_p=CONFIG_FOC_CURRENT_P_MILLI/1000.0f;config.current_i=CONFIG_FOC_CURRENT_I_MILLI/1000.0f;
+    config.velocity_p=CONFIG_FOC_VELOCITY_P_MILLI/1000.0f;config.velocity_i=CONFIG_FOC_VELOCITY_I_MILLI/1000.0f;
+    config.position_p=CONFIG_FOC_POSITION_P_MILLI/1000.0f;config.openloop_timeout_ms=CONFIG_FOC_OPENLOOP_TIMEOUT_MS;
+    static Engine backend(example, config, hardware);
     if (!backend.init()) {
         backend.stop();
         std::puts("Initialization failed: check AS5600 magnet/I2C, current module/offsets, configuration. Reset after correcting.");
@@ -96,17 +104,17 @@ void run_example(const Example& example) {
     std::puts("position units=rad; speed=rad/s; torque current=A. stop affects BOTH motors.");
     vTaskPrioritySet(nullptr, 8);
     TickType_t wake = xTaskGetTickCount();
-    uint32_t max_step_us = 0, overruns = 0, period_us = 0, processed_epoch = gate.epoch();
+    uint32_t max_step_us = 0, overruns = 0, period_us = 0, processed_epoch = hardware.stop_generation();
     unsigned consecutive_overruns = 0;
     int64_t last_step = 0, last_idle = 0, last_diag = 0;
     for (;;) {
-        if (gate.epoch() != processed_epoch) {
-            session.command({CommandKind::stop}); processed_epoch = gate.epoch();
+        if (hardware.stop_generation() != processed_epoch) {
+            session.command({CommandKind::stop}); processed_epoch = hardware.stop_generation();
         }
         Event e {};
         if (xQueueReceive(commands, &e, 0) == pdTRUE) {
             if (e.command.kind == CommandKind::status) print_status(example, session, backend, max_step_us, overruns, period_us);
-            else if (e.epoch != gate.epoch() && e.command.kind != CommandKind::stop) std::puts("stale command discarded after stop");
+            else if (e.epoch != hardware.stop_generation() && e.command.kind != CommandKind::stop) std::puts("stale command discarded after stop");
             else {
                 backend.arm_epoch(e.epoch);
                 std::puts(session.command(e.command));

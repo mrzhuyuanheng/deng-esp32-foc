@@ -2,14 +2,14 @@
 
 ## 环境
 
-使用ESP-IDF 5.5.2（仓库约束5.5.x）和组件管理器。第一次build会下载固定esp_simplefoc 1.4.2；
-生成的dependencies.lock应保留，确保传递依赖一致。本项目不用Arduino IDE，不需要Arduino core。
-代码路径建议使用短英文目录。每个examples子目录均可直接 `idf.py set-target esp32` / `idf.py build`。
-使用tools/build.py时会隔离board、example的build和sdkconfig，不要跨示例复用同一个build目录。
+使用外部 ESP-IDF 5.5.2（当前约束 5.5.x）。算法子集已随仓库保存，无需下载 Arduino 或 esp_simplefoc。
+ESP-IDF 工程入口为 platforms/esp_idf，examples 仅保存共享配置。仓库根目录运行
+`python tools/build.py 00_board_check build`；脚本按平台、板级、示例隔离 build 和 sdkconfig。
+STM32 接入参见 platforms/stm32/README.md，具体板子尚未选定。
 
 ## menuconfig
 
-DengFOC example settings 中核对：
+FOC motor and board settings 中核对：
 
 - 实际供电，默认12000mV；输出限压默认1000mV，校准电压不超过输出限压。
 - M0/M1极对数默认7（依据2208课程，仍需核对电机）。方向/零角由校准求得。
@@ -55,8 +55,8 @@ stop可在initFOC校准阻塞期间切断公共使能；若打断校准，需复
 ## 当前限制
 
 没有硬件逐周期过流保护、PWM同步ADC采样、传感器延时补偿、在线总线电压监控或已验证的高速电流环。
-软件相电流阈值只是补充停机条件；官方ADC接口读失败返回值的处理能力有限。
-`initFOC()`对齐阶段是官方阻塞流程，不运行外层软件过流/耗时检测；停止任务和编码器失败关使能仍有效。
+软件相电流阈值只是补充停机条件；原生 ADC 读取/标定失败会向核心传播并锁存停机。
+`initFOC()`对齐是阻塞流程；电流读取中的软件阈值检查仍执行，但不执行正常任务周期检测。停止任务和编码器失败可关闭使能。
 GPIO12控制驱动电源稳压器，关断延迟由硬件决定，不是硬件急停接口。
 当前偏移区间检查只能发现明显错误，不能可靠识别未插模块。
 相电流两相由ADC顺序转换；控制任务1ms仅为目标，不保证所有配置都达到。

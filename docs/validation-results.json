@@ -1,76 +1,120 @@
 {
   "date": "2026-11-30",
   "idf": "5.5.2",
+  "idf_commit": "30aaf64524299d3bde422ca9a2848090d1bc5d0f",
   "target": "esp32",
-  "esp_simplefoc": "1.4.2",
-  "backend_sha256": "e6e8edb7f55ce039e97f69aa2ce2ee5e18b81a9c0c6ebc8fc50679661ce8f6e6",
-  "hardware_tested": false,
-  "builds": [
+  "method": "All example selectors compiled in one reused ESP-IDF build directory with defaults; final common-core initialization changes additionally rebuilt for diagnostics, open-loop and dual SVPWM. Host CTest rerun with final sources.",
+  "example_matrix": [
     {
       "example": "00_board_check",
-      "status": "passed",
-      "bytes": 464944,
-      "sha256": "7234e94ba40f62fedd4b7efb56e031dc5c0ba65b01864a3d5ff1936deb0a657d"
+      "exit_code": 0,
+      "seconds": 31.8,
+      "app_bytes": 258624,
+      "sha256": "5362638c00643b9902dd2007315c2b2540165216b96c8165c4ec8b40d00ecb17"
     },
     {
       "example": "05_openloop_velocity",
-      "status": "passed",
-      "bytes": 464944,
-      "sha256": "696082718ef4a7983c476bcad95d4a889d0cc2324a73bb6b3f8ef2217dc8f6c9"
+      "exit_code": 0,
+      "seconds": 60.6,
+      "app_bytes": 258640,
+      "sha256": "4f5834bf8c3c69798e7e48d69d05b4a635ee6e08fdbe76e5d869ff2e9953a1fe"
     },
     {
       "example": "06_position_voltage",
-      "status": "passed",
-      "bytes": 464976,
-      "sha256": "d766af9a3bf8226b06a60ba597f12cd675d0a215b82ad7b35b6673b313a6750b"
+      "exit_code": 0,
+      "seconds": 49.5,
+      "app_bytes": 258624,
+      "sha256": "a52f1bfe30ea37b29c3a2fc9537d66dd36163689060ef949c14192771896a6d6"
     },
     {
       "example": "07_velocity_voltage",
-      "status": "passed",
-      "bytes": 464976,
-      "sha256": "6366556c54afa59c04e8c0e6457071a6de8e87d8ed603015ae8ecc87219ba7c2"
+      "exit_code": 0,
+      "seconds": 44.9,
+      "app_bytes": 258640,
+      "sha256": "8b35bbe31e53f78e8371004e238d25a43c96398b8f89d7b967e40a7959006870"
     },
     {
       "example": "08_current_torque",
-      "status": "passed",
-      "bytes": 464976,
-      "sha256": "da4a27156dcaad2787900f1591ce126f54ed8731a12273d3da2d062b4e9bbe22"
+      "exit_code": 0,
+      "seconds": 42.1,
+      "app_bytes": 258640,
+      "sha256": "6b5cfa3736d8ffc3ae689503fd0e6feefb5ef728107fd013a0a0831fbd5db4f0"
     },
     {
       "example": "09_velocity_current",
-      "status": "passed",
-      "bytes": 464976,
-      "sha256": "7f342110903ecf1b17a4e68f2339ad2c7157746819a6a0e389f7c40059d98823"
+      "exit_code": 0,
+      "seconds": 42.7,
+      "app_bytes": 258640,
+      "sha256": "966c93f2c5206d705612173df4637cd0ea67e66e549b491a84504b33caa4a22d"
     },
     {
       "example": "09_position_current",
-      "status": "passed",
-      "bytes": 464976,
-      "sha256": "041ad30770a664fc6c4782517e3d177f17da469bb006fedcb1566b55d2d4de7d"
+      "exit_code": 0,
+      "seconds": 43.9,
+      "app_bytes": 258640,
+      "sha256": "ecd188ffb5b5e100f237634544858a9fe6614e42690f28fb3217f887ed30911e"
     },
     {
       "example": "09_position_torque",
-      "status": "passed",
-      "bytes": 464976,
-      "sha256": "8ad39798f8026ca3fab75a3c0b8af19f1bae1abb853c7416a0b7bc0070a9c65a"
+      "exit_code": 0,
+      "seconds": 47.2,
+      "app_bytes": 258672,
+      "sha256": "5802afa62f25eea8571e00ec2ffebc4042629aa14330b5736e771c3191d45d96"
     },
     {
       "example": "10_dual_position_current",
-      "status": "passed",
-      "bytes": 464992,
-      "sha256": "9a05b283f62a605a0ae855eae3506a090bdd52faffba686efdf3f63ed424bc84"
+      "exit_code": 0,
+      "seconds": 44.4,
+      "app_bytes": 258688,
+      "sha256": "a829a43bad71d02336bbb41bfb3eff7fe23894b6968f97c3b62c8e918b872b57"
     },
     {
       "example": "11_svpwm_current",
-      "status": "passed",
-      "bytes": 464976,
-      "sha256": "5e7d6e7d01d7ef70eb8495067a0f350c49b82546d525ee82df416e83f0f4d83a"
+      "exit_code": 0,
+      "seconds": 42.0,
+      "app_bytes": 258672,
+      "sha256": "00291c38fc518de3105c9cde73537ecfa84f03d643182788a554a945392237b3"
     },
     {
       "example": "11_dual_svpwm_current",
-      "status": "passed",
-      "bytes": 464976,
-      "sha256": "faaa2fd2c03ef0a8831baa43e089606d54accf3b6665e65f46af671d0a427e7a"
+      "exit_code": 0,
+      "seconds": 42.3,
+      "app_bytes": 258688,
+      "sha256": "089059888afa7ceb077b4e32f20813ac4a44091fffd483eac0e65d17832d6fcb"
     }
-  ]
+  ],
+  "final_shared_core_checks": [
+    {
+      "example": "00_board_check",
+      "exit_code": 0,
+      "seconds": 40.3,
+      "app_bytes": 258672,
+      "sha256": "d9482c5bd60512bff7d9e6563be371cd768da18fabb2ee42c73580314c301ee4"
+    },
+    {
+      "example": "05_openloop_velocity",
+      "exit_code": 0,
+      "seconds": 38.9,
+      "app_bytes": 258688,
+      "sha256": "894b5ff202aec5456ef9893bcab2c4f4fc0746cbab24691344cf5e272a08c53b"
+    },
+    {
+      "example": "11_dual_svpwm_current",
+      "exit_code": 0,
+      "seconds": 40.3,
+      "app_bytes": 258688,
+      "sha256": "089059888afa7ceb077b4e32f20813ac4a44091fffd483eac0e65d17832d6fcb"
+    }
+  ],
+  "host": {
+    "compiler": "Zig 0.14.1 / Clang 19.1.7",
+    "cmake": "3.30.2",
+    "tests_passed": [
+      "core_tests",
+      "engine_tests",
+      "stm32_tests"
+    ]
+  },
+  "hardware_tested": false,
+  "stm32_arm_toolchain_tested": false
 }

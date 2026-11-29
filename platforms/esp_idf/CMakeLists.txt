@@ -1,5 +1,16 @@
-idf_component_register(SRCS "src/backend.cpp" "src/app.cpp"
-    INCLUDE_DIRS "include" PRIV_INCLUDE_DIRS "src"
-    REQUIRES foc_core boards
-    PRIV_REQUIRES espressif__esp_simplefoc esp_driver_i2c esp_driver_gpio esp_driver_uart esp_timer vfs)
-target_compile_features(${COMPONENT_LIB} PUBLIC cxx_std_17)
+cmake_minimum_required(VERSION 3.16)
+get_filename_component(FOC_ROOT "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
+set(FOC_BOARD dengfoc_v4 CACHE STRING "Board directory")
+set(FOC_EXAMPLE 00_board_check CACHE STRING "Example directory")
+if(NOT FOC_BOARD MATCHES "^[a-zA-Z0-9_]+$" OR NOT EXISTS "${FOC_ROOT}/boards/${FOC_BOARD}/esp_idf.cpp")
+    message(FATAL_ERROR "Unsupported ESP-IDF board")
+endif()
+if(NOT FOC_EXAMPLE MATCHES "^[a-zA-Z0-9_]+$" OR NOT EXISTS "${FOC_ROOT}/examples/${FOC_EXAMPLE}/example.hpp")
+    message(FATAL_ERROR "Unknown example")
+endif()
+include("${FOC_ROOT}/boards/${FOC_BOARD}/board.cmake")
+set(IDF_TARGET "${FOC_BOARD_TARGET}" CACHE STRING "ESP-IDF chip target")
+set(COMPONENTS main)
+set(SDKCONFIG_DEFAULTS "${CMAKE_CURRENT_LIST_DIR}/sdkconfig.defaults")
+include($ENV{IDF_PATH}/tools/cmake/project.cmake)
+project(foc)

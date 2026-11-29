@@ -1,0 +1,83 @@
+{
+  "package": "espressif/arduino-foc",
+  "version": "2.4.0~1",
+  "component_hash": "9fb94126efc8fbaf578b59ca9cec957df9a5e2a32af834c535c99f3858552af7",
+  "files": [
+    {
+      "path": "BLDCMotor.cpp",
+      "upstream_sha256": "a7555998379ed42591e708bbadc0c0c80f50d09fcee484dc81aaf949141d9019"
+    },
+    {
+      "path": "BLDCMotor.h",
+      "upstream_sha256": "49079ef360fdaadf4500dd805d169df912c561bfdd8de039894897934c8d7e75"
+    },
+    {
+      "path": "common/pid.cpp",
+      "upstream_sha256": "bf100e8c2b281af663d3a0165ef61836d5cc137cc5b03fe850a3c3fcd7d5b7fa"
+    },
+    {
+      "path": "common/pid.h",
+      "upstream_sha256": "92d15c9a6bb4744347c1b085691bd1c9bceaf55fcabe69660babac15721782aa"
+    },
+    {
+      "path": "common/lowpass_filter.cpp",
+      "upstream_sha256": "208972f73d83cdeb2bf8a6ebcbccab29a3a7603c5225de2a62d90ff40344832d"
+    },
+    {
+      "path": "common/lowpass_filter.h",
+      "upstream_sha256": "29b856585d52c319efff9a8e9587a505709e0dd4cce6f169186274a76029c541"
+    },
+    {
+      "path": "common/foc_utils.h",
+      "upstream_sha256": "9ca40c9ac94d7eb2fbf1c9aff5ddae7a31db28f8bb8da3883f850a860884cf12"
+    },
+    {
+      "path": "common/defaults.h",
+      "upstream_sha256": "b1181efd5c69ecf81a13c8aa89a9e5fd665ba656e6479c55a7b667894c9ae1a2"
+    },
+    {
+      "path": "common/time_utils.h",
+      "upstream_sha256": "c1db0062fff3729692c3bd7f43cd3dbc9f4c66c5ce87f05918b69b6a4bdd3576"
+    },
+    {
+      "path": "communication/SimpleFOCDebug.h",
+      "upstream_sha256": "9ba26e87cbc9001378573df928cbb74b4bfb8e79a682865d96aff5945a5d7ebb"
+    },
+    {
+      "path": "common/base_classes/CurrentSense.cpp",
+      "upstream_sha256": "5589f00a859528c56b1fb749aca9a77581b129b61fcf57e3c43b393ea57c28fd"
+    },
+    {
+      "path": "common/base_classes/CurrentSense.h",
+      "upstream_sha256": "4717db98e8efd6d53f36fc262c4c5935961b7ddb3f1435f430e87b34e98b93bc"
+    },
+    {
+      "path": "common/base_classes/Sensor.cpp",
+      "upstream_sha256": "4d94d77041af125e2bb258cdc92320678b44c79e4809de74876258b4745f5ad7"
+    },
+    {
+      "path": "common/base_classes/Sensor.h",
+      "upstream_sha256": "04a76a2b2419294d2a1fb954b5d467f084332d7e52385ddd93338ea4b3126f5b"
+    },
+    {
+      "path": "common/base_classes/FOCMotor.cpp",
+      "upstream_sha256": "c119b0e44313f4e36a3886ba40762b7e4b5244e0f82f9d7497efee3a4b765d1f"
+    },
+    {
+      "path": "common/base_classes/FOCMotor.h",
+      "upstream_sha256": "b33a667d48c5a0d689145abcdcccfd7d8e09b0ec2d8a7be6bccae6ae2ac73762"
+    },
+    {
+      "path": "common/base_classes/FOCDriver.h",
+      "upstream_sha256": "423aa2fa1667426d441ad7725e38f95f63f7785ab91ff6af8d11d0fe2a2375dc"
+    },
+    {
+      "path": "common/base_classes/BLDCDriver.h",
+      "upstream_sha256": "9201ca3c948b2f573835b27fa8b0ca1dc7a6405a818837ba68462ddf487217c9"
+    },
+    {
+      "path": "common/base_classes/StepperDriver.h",
+      "upstream_sha256": "6abdf8d975600fc8cb07351ff0d682a9208673b454244b295c9c7aa8e4fd8ba5"
+    }
+  ]
+}
