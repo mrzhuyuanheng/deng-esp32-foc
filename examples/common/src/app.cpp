@@ -102,11 +102,17 @@ void run_example(const Example& example)
             }
             if (consecutive_overruns >= kConsecutiveOverrunLimit) {
                 session.trip();
-                std::puts("control repeatedly exceeded 1ms; gate disabled");
+                motor.set_fault_reason(FaultReason::timing_overrun);
             }
             if (session.state() == State::fault) {
-                std::puts("fault latched (sensor/current/timing/open-loop timeout/stop during "
-                          "calibration); reset after inspection");
+                if (motor.fault_reason() == FaultReason::overcurrent) {
+                    std::printf("fault: overcurrent ia=%.3fA ib=%.3fA; reset after inspection\n",
+                                 static_cast<double>(motor.fault_ia()),
+                                 static_cast<double>(motor.fault_ib()));
+                } else {
+                    std::printf("fault: %s; reset after inspection\n",
+                                 fault_reason_text(motor.fault_reason()));
+                }
             }
         } else if (now - last_idle >= kIdleSampleIntervalUs) {
             motor.sample_idle();

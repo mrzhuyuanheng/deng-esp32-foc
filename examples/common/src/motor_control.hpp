@@ -3,6 +3,7 @@
 #include "session.hpp"
 #include "as5600_sensor.hpp"
 #include "current_sense_settings.hpp"
+#include "fault_reason.hpp"
 #include <cstdint>
 #include <memory>
 
@@ -37,6 +38,19 @@ public:
 
     float phase_offset_volts(unsigned axis, CurrentPhase phase) const;
 
+    FaultReason fault_reason() const
+    {
+        return fault_reason_;
+    }
+
+    void set_fault_reason(FaultReason reason)
+    {
+        fault_reason_ = reason;
+    }
+
+    float fault_ia() const { return fault_ia_; }
+    float fault_ib() const { return fault_ib_; }
+
 private:
     struct Axis
     {
@@ -46,6 +60,7 @@ private:
         std::unique_ptr<BLDCMotor> motor;
         Sample sample;
         bool aligned = false;
+        unsigned overcurrent_samples = 0;
     };
 
     bool init_axis(unsigned axis,
@@ -58,6 +73,9 @@ private:
     Axis axes_[kMaxAxes];
     uint32_t expected_generation_ = 0;
     int64_t started_us_ = 0;
+    FaultReason fault_reason_ = FaultReason::none;
+    float fault_ia_ = 0;
+    float fault_ib_ = 0;
 };
 
 } // namespace foc::idf

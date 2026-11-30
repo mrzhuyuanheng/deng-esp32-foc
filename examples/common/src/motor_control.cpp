@@ -12,6 +12,7 @@ namespace {
 constexpr uint32_t kPowerSettleMs = 20;
 constexpr float kMinimumOffsetVolts = 0.3f;
 constexpr float kMaximumOffsetVolts = 3.0f;
+constexpr unsigned kOvercurrentConsecutiveSamples = 5;
 } // namespace
 
 bool MotorControl::init()
@@ -134,33 +135,44 @@ void MotorControl::configure_motor(BLDCMotor& motor)
 
 bool MotorControl::start()
 {
+    fault_reason_ = FaultReason::none;
+    fault_ia_ = fault_ib_ = 0;
     if (example_.mode == Mode::diagnostics) {
         return false;
     }
     for (unsigned i = 0; i < example_.axes; ++i) {
         if (axes_[i].sensor) {
             if (!axes_[i].sensor->verify_magnet()) {
+                fault_reason_ = FaultReason::sensor_unhealthy;
                 return false;
             }
             axes_[i].sensor->update();
             if (!axes_[i].sensor->healthy()) {
+                fault_reason_ = FaultReason::sensor_unhealthy;
                 return false;
             }
         }
     }
     if (bsp_motor_gate_enable(expected_generation_) != ESP_OK) {
+        fault_reason_ = FaultReason::gate_disabled;
         return false;
     }
     // GPIO12 开启的是驱动电源，需等待其稳定；等待期间串口任务仍可立即关使能。
     vTaskDelay(pdMS_TO_TICKS(kPowerSettleMs));
     if (!bsp_motor_gate_is_enabled()) {
+        fault_reason_ = FaultReason::gate_disabled;
         return false;
     }
     for (unsigned i = 0; i < example_.axes; ++i) {
         auto& a = axes_[i];
         a.motor->enable();
         if (!a.aligned && uses_sensor(example_.mode)) {
-            if (!a.motor->initFOC() || !a.sensor->healthy() || !bsp_motor_gate_is_enabled()) {
+            const bool calibration_ok = a.motor->initFOC();
+            if (!calibration_ok || !a.sensor->healthy() || !bsp_motor_gate_is_enabled()) {
+                fault_reason_ = !calibration_ok
+                                     ? FaultReason::calibration_failed
+                                     : !a.sensor->healthy() ? FaultReason::sensor_unhealthy
+                                                             : FaultReason::gate_disabled;
                 stop();
                 return false;
             }
@@ -169,6 +181,7 @@ bool MotorControl::start()
         a.motor->disable();
     }
     if (!bsp_motor_gate_is_enabled()) {
+        fault_reason_ = FaultReason::gate_disabled;
         return false;
     }
     for (unsigned i = 0; i < example_.axes; ++i) {
@@ -207,6 +220,7 @@ bool MotorControl::refresh_sample(unsigned i)
         s.angle = a.motor->shaft_angle;
         s.velocity = a.motor->shaft_velocity;
         if (!s.sensor_ok) {
+            fault_reason_ = FaultReason::sensor_unhealthy;
             return false;
         }
     }
@@ -217,12 +231,20 @@ bool MotorControl::refresh_sample(unsigned i)
         s.iq = a.motor->current.q;
         s.id = a.motor->current.d;
         if (!std::isfinite(s.ia) || !std::isfinite(s.ib)) {
+            fault_reason_ = FaultReason::current_nonfinite;
             return false;
         }
         // 此处是采样后的软件阈值检查，不能替代硬件逐周期过流保护。
         float trip = std::max(1.0f, 2.0f * CONFIG_FOC_CURRENT_MA / 1000.0f);
         if (std::fabs(s.ia) > trip || std::fabs(s.ib) > trip) {
-            return false;
+            fault_ia_ = s.ia;
+            fault_ib_ = s.ib;
+            if (++a.overcurrent_samples >= kOvercurrentConsecutiveSamples) {
+                fault_reason_ = FaultReason::overcurrent;
+                return false;
+            }
+        } else {
+            a.overcurrent_samples = 0;
         }
     }
     return true;
@@ -231,10 +253,12 @@ bool MotorControl::refresh_sample(unsigned i)
 bool MotorControl::step(const float *targets)
 {
     if (!bsp_motor_gate_is_enabled()) {
+        fault_reason_ = FaultReason::gate_disabled;
         return false;
     }
     if (example_.mode == Mode::open_velocity &&
         esp_timer_get_time() - started_us_ > CONFIG_FOC_OPENLOOP_TIMEOUT_MS * 1000LL) {
+        fault_reason_ = FaultReason::openloop_timeout;
         return false;
     }
     for (unsigned i = 0; i < example_.axes; ++i) {
@@ -242,6 +266,7 @@ bool MotorControl::step(const float *targets)
         auto& m = *a.motor;
         m.loopFOC();
         if (a.sensor && !a.sensor->healthy()) {
+            fault_reason_ = FaultReason::sensor_unhealthy;
             return false;
         }
         float target = targets[i];
