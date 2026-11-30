@@ -1,0 +1,3 @@
+# Generated files and downloaded components are not maintained by this project.
+**/managed_components/**
+**/build*/**
