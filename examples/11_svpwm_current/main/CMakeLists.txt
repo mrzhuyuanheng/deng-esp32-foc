@@ -1,1 +1,1 @@
-idf_component_register(SRCS "main.cpp" REQUIRES esp_idf)
+include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/example_main.cmake")

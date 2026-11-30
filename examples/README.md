@@ -14,4 +14,18 @@
 | [11_svpwm_current](11_svpwm_current/README.md) | 单电机 SVPWM 电流力矩 | 第十一章单电机扩展 |
 | [11_dual_svpwm_current](11_dual_svpwm_current/README.md) | 双电机 SVPWM 电流力矩 | 第十一章双电机示例；原目录重复 .ino 合并 |
 
-每个目录都是独立 ESP-IDF 工程。全部共享 board、platform、core；请先运行 00_board_check。
+表中每个目录都是独立 ESP-IDF 工程，共用dengfoc_v4 BSP和examples/common应用源码。
+common不是独立工程；请先运行00_board_check。无需FOC的板级示例见
+[BSP board_info](../components/dengfoc_v4/examples/board_info/README.md)。
+
+激活仓库外的 ESP-IDF 5.5.2 环境后，从仓库根目录运行：
+
+```sh
+cd examples/00_board_check
+idf.py menuconfig
+idf.py build flash monitor
+```
+
+可用 `idf.py -p COM5 build flash monitor` 指定实际端口；其他示例只需进入对应目录。
+每个示例有自己的 build/、sdkconfig 和依赖锁文件；
+保留整个仓库，以便引用共享组件。

@@ -4,8 +4,21 @@
 
 使用ESP-IDF 5.5.2（仓库约束5.5.x）和组件管理器。第一次build会下载固定esp_simplefoc 1.4.2；
 生成的dependencies.lock应保留，确保传递依赖一致。本项目不用Arduino IDE，不需要Arduino core。
-代码路径建议使用短英文目录。每个examples子目录均可直接 `idf.py set-target esp32` / `idf.py build`。
-使用tools/build.py时会隔离board、example的build和sdkconfig，不要跨示例复用同一个build目录。
+ESP-IDF 安装在仓库外，激活其环境后进入任意 `examples/<name>` 目录，使用标准命令：
+
+```sh
+idf.py menuconfig
+idf.py build
+idf.py -p /dev/ttyUSB0 flash monitor
+# 或一次执行：idf.py -p /dev/ttyUSB0 build flash monitor
+```
+
+替换为实际串口，Windows 可使用 COM5；退出 monitor 使用 `Ctrl+]`。
+默认 target 为经典 ESP32，无需每次 set-target。每个示例使用本目录的 build/ 和 sdkconfig。
+电机示例依赖BSP和examples/common，保留整个仓库目录结构，无需修改SDK。
+仅使用BSP时可以独立引用components/dengfoc_v4，见该组件README。
+不要跨示例复用同一个build目录。若保留了目录重构前的缓存，运行
+`idf.py fullclean` 后再 `idf.py build`；这不会删除本目录的sdkconfig。
 
 ## menuconfig
 
@@ -13,7 +26,10 @@ DengFOC example settings 中核对：
 
 - 实际供电，默认12000mV；输出限压默认1000mV，校准电压不超过输出限压。
 - M0/M1极对数默认7（依据2208课程，仍需核对电机）。方向/零角由校准求得。
-- 电流限幅默认300mA；电阻10mΩ，放大50 V/V来自课程配置。
+- 电流限幅默认300mA；采样电阻和增益默认取自选中 board，DengFOC V4 为10mΩ、50 V/V。
+- `FOC_SHUNT_MOHM` / `FOC_CURRENT_GAIN` 为覆盖项：0 使用 board 值，正数覆盖对应参数，
+  两项可以独立设置。启动日志显示生效值及来源（board / override）。
+- 已有 sdkconfig 中的非零值继续作为覆盖值；要恢复板级默认值，在 menuconfig 中将对应项改为0。
 - INA240A1/A2/A3/A4增益分别20/50/100/200，按实物设置。
 - PID以整数x1000配置，运行时换算浮点。速度PI在电压模式输出V、电流模式输出A，
   两种模式的合适参数不相同。本项目保守初值不等于已整定参数。

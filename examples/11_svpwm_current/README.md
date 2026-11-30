@@ -7,15 +7,17 @@
 
 ## 构建
 
-在已启用 ESP-IDF 5.5.2 的终端，进入仓库根目录：
+在已激活仓库外 ESP-IDF 5.5.2 的终端，从仓库根目录进入本示例：
 
 ```sh
-python tools/build.py 11_svpwm_current menuconfig
-python tools/build.py 11_svpwm_current build
-python tools/build.py 11_svpwm_current -p COM5 flash monitor
+cd examples/11_svpwm_current
+idf.py menuconfig
+idf.py build flash monitor
 ```
 
-COM5 只是示例，替换为实际端口。board 默认 dengfoc_v4；每个 example 独立构建目录与 sdkconfig。
+需要指定串口时使用 `idf.py -p COM5 build flash monitor`，COM5 替换为实际端口。
+也可分开执行 `idf.py build` 和 `idf.py -p COM5 flash monitor`；退出 monitor 使用 `Ctrl+]`。
+使用 dengfoc_v4 BSP；本目录生成独立的 build/ 和 sdkconfig。
 首先阅读 [首次上板](../../docs/bringup.md)，核对供电、极对数、限压、采样电阻和 INA240 增益。
 
 ## 串口命令

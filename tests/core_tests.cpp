@@ -1,8 +1,8 @@
 #include "foc/types.hpp"
-#include "foc/board.hpp"
 #include <cassert>
 #include <cmath>
 #include <cstdio>
+#include <initializer_list>
 #include <limits>
 
 struct FakePort : foc::MotorPort {
@@ -42,11 +42,5 @@ int main() {
     FakePort q; q.start_ok = false;
     Session failed(current, l, q); failed.command({CommandKind::start}); assert(failed.state() == State::fault && q.stops == 1);
     Session diag({"diag", Mode::diagnostics, 2}, l, q); diag.command({CommandKind::start}); assert(q.starts == 1);
-    const auto& b = board();
-    assert(b.shared_enable == 12 && b.axes[0].pwm[0] == 32 && b.axes[1].pwm[2] == 14);
-    assert(b.axes[0].sda == 19 && b.axes[0].scl == 18 && b.axes[1].sda == 23 && b.axes[1].scl == 5);
-    assert(b.axes[0].current_adc[0] == 39 && b.axes[0].current_adc[1] == 36);
-    assert(b.axes[1].current_adc[0] == 35 && b.axes[1].current_adc[1] == 34);
-    assert(std::fabs(b.shunt_ohms - 0.01f) < 1e-6f && b.bus_voltage_adc == 13);
-    std::puts("PASS: command validation, limits, lifecycle, fault latching, independent axes, V4 pin map");
+    std::puts("PASS: command validation, limits, lifecycle, fault latching, independent axes");
 }

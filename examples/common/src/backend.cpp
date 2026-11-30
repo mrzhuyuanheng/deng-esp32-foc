@@ -1,68 +1,23 @@
 #include "backend.hpp"
+#include "current_sense_settings.hpp"
 #include "sdkconfig.h"
-#include "driver/gpio.h"
 #include "esp_timer.h"
 #include "freertos/task.h"
 #include <algorithm>
 #include <cmath>
 
 namespace foc::idf {
-bool Gate::init(const Board& b) {
-    pin_ = b.shared_enable; active_high_ = b.enable_active_high;
-    gpio_set_level(static_cast<gpio_num_t>(pin_), !active_high_);
-    gpio_config_t c = {};
-    c.pin_bit_mask = 1ULL << pin_; c.mode = GPIO_MODE_OUTPUT;
-    if (gpio_config(&c) != ESP_OK) return false;
-    off();
-    // Both bridges share the gate: give unused PWM pins a defined inactive level.
-    for (const auto& a : b.axes) for (int pin : a.pwm) {
-        gpio_set_level(static_cast<gpio_num_t>(pin), 0);
-        c.pin_bit_mask = 1ULL << pin;
-        if (gpio_config(&c) != ESP_OK) return false;
-    }
-    return true;
-}
-uint32_t Gate::epoch() {
-    portENTER_CRITICAL(&mux_); auto e = epoch_; portEXIT_CRITICAL(&mux_); return e;
-}
-bool Gate::arm(uint32_t expected) {
-    portENTER_CRITICAL(&mux_);
-    bool ok = expected == epoch_;
-    if (ok) { gpio_set_level(static_cast<gpio_num_t>(pin_), active_high_); enabled_ = true; }
-    portEXIT_CRITICAL(&mux_); return ok;
-}
-void Gate::off() {
-    portENTER_CRITICAL(&mux_);
-    if (pin_ >= 0) gpio_set_level(static_cast<gpio_num_t>(pin_), !active_high_);
-    enabled_ = false;
-    portEXIT_CRITICAL(&mux_);
-}
-void Gate::emergency_stop() {
-    portENTER_CRITICAL(&mux_);
-    ++epoch_;
-    if (pin_ >= 0) gpio_set_level(static_cast<gpio_num_t>(pin_), !active_high_);
-    enabled_ = false;
-    portEXIT_CRITICAL(&mux_);
-}
-bool Gate::enabled() {
-    portENTER_CRITICAL(&mux_); bool e = enabled_; portEXIT_CRITICAL(&mux_); return e;
-}
-
 bool CheckedAS5600::read(uint8_t reg, uint8_t* out, size_t length) {
     return dev_ && i2c_master_transmit_receive(dev_, &reg, 1, out, length, 5) == ESP_OK;
 }
-bool CheckedAS5600::begin(const AxisPins& pins) {
-    i2c_master_bus_config_t bus = {};
-    bus.i2c_port = pins.i2c_port;
-    bus.sda_io_num = static_cast<gpio_num_t>(pins.sda);
-    bus.scl_io_num = static_cast<gpio_num_t>(pins.scl);
-    bus.clk_source = I2C_CLK_SRC_DEFAULT;
-    bus.glitch_ignore_cnt = 7;
-    bus.flags.enable_internal_pullup = true;
-    if (i2c_new_master_bus(&bus, &bus_) != ESP_OK) return false;
+CheckedAS5600::~CheckedAS5600() {
+    if (dev_) i2c_master_bus_rm_device(dev_);
+}
+bool CheckedAS5600::begin(unsigned axis) {
+    if (bsp_i2c_init(axis) != ESP_OK) return false;
     i2c_device_config_t dev = {};
     dev.dev_addr_length = I2C_ADDR_BIT_LEN_7; dev.device_address = 0x36; dev.scl_speed_hz = 400000;
-    if (i2c_master_bus_add_device(bus_, &dev, &dev_) != ESP_OK) return false;
+    if (i2c_master_bus_add_device(bsp_i2c_get_handle(axis), &dev, &dev_) != ESP_OK) return false;
     uint8_t status = 0;
     // MD=1, ML=0, MH=0; magnet centering is checked before enabling a motor.
     if (!read(0x0B, &status, 1) || (status & 0x38) != 0x20) return false;
@@ -74,24 +29,26 @@ bool CheckedAS5600::verify_magnet() {
     uint8_t status = 0;
     if (!healthy_ || !read(0x0B, &status, 1) || (status & 0x38) != 0x20) {
         healthy_ = false;
-        gate_.off();
+        bsp_motor_gate_disable();
     }
     return healthy_;
 }
 float CheckedAS5600::getSensorAngle() {
     if (!healthy_) return last_angle_;
     uint8_t raw[2] = {};
-    if (!read(0x0C, raw, 2)) { healthy_ = false; gate_.off(); return last_angle_; }
+    if (!read(0x0C, raw, 2)) { healthy_ = false; bsp_motor_gate_disable(); return last_angle_; }
     if (++reads_ % 100 == 0 && !verify_magnet()) return last_angle_;
     last_angle_ = static_cast<float>(((raw[0] & 15) << 8) | raw[1]) * (6.28318530718f / 4096.0f);
     return last_angle_;
 }
 
 bool Backend::init() {
-    const auto& b = board();
-    if (example_.axes < 1 || example_.axes > b.axes.size()) return false;
+    const auto& b = *bsp_board_get_config();
+    const auto current_settings = current_sense_settings(b);
+    if (example_.axes < 1 || example_.axes > BSP_MOTOR_AXIS_COUNT) return false;
     if (CONFIG_FOC_OUTPUT_MV > CONFIG_FOC_BUS_MV / 2 || CONFIG_FOC_ALIGN_MV > CONFIG_FOC_OUTPUT_MV) return false;
-    gate_.off();
+    if (uses_current(example_.mode) && !current_settings.valid()) return false;
+    bsp_motor_gate_disable();
     for (unsigned i = 0; i < example_.axes; ++i) {
         auto& a = axes_[i]; const auto& p = b.axes[i];
         a.driver = std::make_unique<BLDCDriver3PWM>(p.pwm[0], p.pwm[1], p.pwm[2]);
@@ -102,8 +59,8 @@ bool Backend::init() {
         if (!a.driver->init(static_cast<int>(i))) return false;
         a.driver->disable();
         if (uses_sensor(example_.mode)) {
-            a.sensor = std::make_unique<CheckedAS5600>(gate_);
-            if (!a.sensor->begin(p)) return false;
+            a.sensor = std::make_unique<CheckedAS5600>();
+            if (!a.sensor->begin(i)) return false;
         }
         a.motor = std::make_unique<BLDCMotor>(i == 0 ? CONFIG_FOC_POLE_PAIRS_M0 : CONFIG_FOC_POLE_PAIRS_M1);
         auto& m = *a.motor;
@@ -131,8 +88,8 @@ bool Backend::init() {
         m.PID_current_q.D = m.PID_current_d.D = 0;
         m.LPF_current_q.Tf = m.LPF_current_d.Tf = 0.002f;
         if (uses_current(example_.mode)) {
-            a.current = std::make_unique<InlineCurrentSense>(CONFIG_FOC_SHUNT_MOHM / 1000.0f,
-                static_cast<float>(CONFIG_FOC_CURRENT_GAIN), p.current_adc[0], p.current_adc[1]);
+            a.current = std::make_unique<InlineCurrentSense>(current_settings.shunt_ohms,
+                current_settings.gain, p.current_adc[0], p.current_adc[1]);
             a.current->linkDriver(a.driver.get());
             if (!a.current->init()) return false;
             // The INA240 output should be biased near mid-supply at zero current.
@@ -155,19 +112,19 @@ bool Backend::start() {
             if (!axes_[i].sensor->healthy()) return false;
         }
     }
-    if (!gate_.arm(expected_epoch_)) return false;
+    if (bsp_motor_gate_enable(expected_epoch_) != ESP_OK) return false;
     // M_EN enables the 10 V gate-driver regulator, not a direct bridge shutdown pin.
     vTaskDelay(pdMS_TO_TICKS(20));
-    if (!gate_.enabled()) return false;
+    if (!bsp_motor_gate_is_enabled()) return false;
     for (unsigned i = 0; i < example_.axes; ++i) {
         auto& a = axes_[i]; a.motor->enable();
         if (!a.aligned && uses_sensor(example_.mode)) {
-            if (!a.motor->initFOC() || !a.sensor->healthy() || !gate_.enabled()) { stop(); return false; }
+            if (!a.motor->initFOC() || !a.sensor->healthy() || !bsp_motor_gate_is_enabled()) { stop(); return false; }
             a.aligned = true;
         }
         a.motor->disable();
     }
-    if (!gate_.enabled()) return false;
+    if (!bsp_motor_gate_is_enabled()) return false;
     for (unsigned i = 0; i < example_.axes; ++i) {
         auto& a = axes_[i];
         a.motor->enable();
@@ -177,7 +134,7 @@ bool Backend::start() {
     return true;
 }
 void Backend::stop() {
-    gate_.off();
+    bsp_motor_gate_disable();
     for (auto& a : axes_) if (a.motor) a.motor->disable();
 }
 float Backend::initial_target(unsigned i) const {
@@ -201,7 +158,7 @@ bool Backend::refresh(unsigned i, bool currents) {
     return true;
 }
 bool Backend::step(const float* targets) {
-    if (!gate_.enabled()) return false;
+    if (!bsp_motor_gate_is_enabled()) return false;
     if (example_.mode == Mode::open_velocity && esp_timer_get_time() - started_us_ > CONFIG_FOC_OPENLOOP_TIMEOUT_MS * 1000LL) return false;
     for (unsigned i = 0; i < example_.axes; ++i) {
         auto& a = axes_[i]; auto& m = *a.motor;

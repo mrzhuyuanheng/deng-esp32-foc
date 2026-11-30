@@ -72,6 +72,6 @@ dependencies:
 direct_dependencies:
 - espressif/esp_simplefoc
 - idf
-manifest_hash: 3060f5f9a1853de4e3c6ff99b7629168d48ca7a63654f92ef04ba3983a66c94e
+manifest_hash: efff499c8c4908ec7246056b9c0945bffad49a17e5afef38ae8c3277ad160002
 target: esp32
 version: 2.0.0
