@@ -1,10 +1,34 @@
 # 00_board_check
 
-板级检测：双 AS5600 与四路相电流，始终禁止功率输出。来源功能：硬件预检。
+板级检测：双 AS5600 与四路相电流，始终禁止功率输出。对应：硬件预检。使用 M0、M1。
 
-- 轴数：2；模式：`diagnostics`；调制：`sine`。
-- ESP-IDF：从仓库根目录运行 `python tools/build.py 00_board_check build`。
-- STM32：`foc_create(0, &settings, &callbacks)`，调用方式见平台说明。
-- `example.hpp` 只选择共享配置，不依赖芯片 SDK。
+此处是功能对应的 ESP-IDF + esp_simplefoc 实现，不逐行复制 DengFOC 算法或沿用其 PID。
+电流控制示例使用完整 dq 电流控制（Id 目标为 0），原教程部分实现只闭合 Iq。
 
-上电不自动使能。目标与调试顺序见 [首次上板说明](../../docs/bringup.md)。
+## 构建
+
+在已启用 ESP-IDF 5.5.2 的终端，进入仓库根目录：
+
+```sh
+python tools/build.py 00_board_check menuconfig
+python tools/build.py 00_board_check build
+python tools/build.py 00_board_check -p COM5 flash monitor
+```
+
+COM5 只是示例，替换为实际端口。board 默认 dengfoc_v4；每个 example 独立构建目录与 sdkconfig。
+首先阅读 [首次上板](../../docs/bringup.md)，核对供电、极对数、限压、采样电阻和 INA240 增益。
+
+## 串口命令
+
+115200、8N1，每行以换行结束。目标单位：rad/s。
+
+```text
+status
+# 手动转动两个电机观察角度；本示例拒绝 start。
+```
+
+上电不自动使能。start 会执行必要的传感器/电流相序校准，可能带动转子。
+位置示例启动时以当前位置为初始目标；target 为校准后的绝对多圈角度，不是相对位移。
+stop 关闭公共 GPIO12，因此同时关闭两路电机。故障锁存后需检查并复位。
+开环连续运行最多 10 秒（可配置，最大 30 秒）。状态输出里的 iq/id 在未运行时没有闭环测量意义。
+尚无实物运行验证；查看 [验证记录](../../docs/validation.md)。

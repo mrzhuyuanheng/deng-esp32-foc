@@ -1,10 +1,9 @@
 # 实现参考
 
 - [ESP-IDF 5.5.2](https://docs.espressif.com/projects/esp-idf/en/v5.5.2/esp32/)
-- [esp_simplefoc 1.4.2](https://components.espressif.com/components/espressif/esp_simplefoc/versions/1.4.2)：旧版实现参考，当前已无此组件依赖。
-- [SimpleFOC 算法来源包](https://components.espressif.com/components/espressif/arduino-foc/versions/2.4.0~1)：当前仓库固定子集的来源。
+- [esp_simplefoc 1.4.2](https://components.espressif.com/components/espressif/esp_simplefoc/versions/1.4.2)
+- [官方组件源代码](https://github.com/espressif/esp-iot-solution/tree/da53cfaa90b63085ef21f721f7593b5e2747d448/components/motor/esp_simplefoc)
 - [SimpleFOC 文档](https://docs.simplefoc.com/)
-- [STM32Cube 开发生态](https://www.st.com/en/ecosystems/stm32cube.html)：STM32 平台工具和 HAL/LL 来源。
 - [Ctrl-FOC-Lite](https://github.com/peng-zhihui/Ctrl-FOC-Lite)：参考分层组织，不把STM32硬件驱动直接搬到ESP32。
 - [DengFOC](https://github.com/ToanTech/DengFOC_Lib)：课程功能与V4硬件资料来源。
 

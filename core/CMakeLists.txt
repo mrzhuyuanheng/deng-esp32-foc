@@ -1,6 +1,0 @@
-include(sources.cmake)
-add_library(foc_core STATIC ${FOC_SOURCES})
-add_library(foc::core ALIAS foc_core)
-target_include_directories(foc_core PUBLIC include PRIVATE "${FOC_VENDOR}")
-target_compile_features(foc_core PUBLIC cxx_std_17)
-target_compile_definitions(foc_core PRIVATE SIMPLEFOC_DISABLE_DEBUG)

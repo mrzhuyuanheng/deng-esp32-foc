@@ -1,63 +1,53 @@
-# foc
+# DengFOC IDF
 
-跨平台 C++17 FOC 学习工程。公共控制逻辑与芯片驱动、板级接线、示例和构建系统分离。
-首个 board 为 **DengFOC V4 / 经典 ESP32**，包含双 AS5600 和两组双相电流采样。
-STM32 提供通用 C 接口和 CubeMX/CubeIDE 接入层，具体 STM32 板子尚未选定。
+面向 DengFOC V4 的 ESP-IDF / esp_simplefoc 学习工程。以 board、platform、core、examples 分层，
+覆盖现有第五章至第十一章的功能，同时保留移植其他开发板、其他芯片平台的边界。
+
+当前支持 **经典 ESP32 + DengFOC V4 + AS5600 + 在线电流检测模块**。
+编译基线：ESP-IDF **5.5.2**，`espressif/esp_simplefoc` **1.4.2**。
+仅 ESP-IDF 平台已实现，STM32 是后续适配方向，不宣称已经支持。
+
+## 从哪里开始
+
+1. 阅读 [板级接线](docs/boards/dengfoc_v4.md) 和 [首次上板](docs/bringup.md)。
+2. 打开 ESP-IDF 5.5.2 终端，运行 `python tools/build.py 00_board_check menuconfig`。
+3. `python tools/build.py 00_board_check build`。
+4. 明确实际串口后，运行 `python tools/build.py 00_board_check -p COM5 flash monitor`。
+5. 手动转动电机检查编码器，再依次选择开环、速度、电流和双电机示例。
+
+所有示例上电保持公共使能关闭。串口 `start` 才启动校准/控制，`stop` 同时关闭两路电机。
+本仓库没有自动烧录脚本，也没有上电自动转动。
+
+## 目录
 
 ```text
-core/                     通用 Engine、FOC/PID 控制、状态机及 Hardware 接口
-third_party/simplefoc/    固定版本的 MIT 算法子集，来源及修改记录随库保存
-boards/dengfoc_v4/        板级引脚、芯片 target、采样参数与文档
-examples/                 11 个与芯片 SDK 无关的示例配置
-platforms/esp_idf/         独立 ESP-IDF 工程、原生 MCPWM/I2C/ADC、FreeRTOS/UART
-platforms/stm32/           C 回调桥、CubeMX/CubeIDE 接入方法
-docs/datasheets/           芯片手册、来源与校验清单
-docs/hardware/             V4 产品手册、原理图、2208 安装说明
-tests/                    公共控制逻辑和 STM32 C ABI 主机测试
+boards/                  开发板接线、资源、器件参数（不包含 ESP-IDF 头文件）
+  dengfoc_v4/            首个已实现的 board
+components/foc_core/     可移植命令解析、目标限幅、运行状态与电机端口接口
+platforms/esp_idf/       ESP-IDF、MCPWM、AS5600、esp_simplefoc、电流采样和串口任务
+examples/               可独立构建的课程示例
+docs/datasheets/         器件手册、来源与 SHA256
+docs/hardware/           用户提供的原理图、产品手册、安装图解
+tests/                  无需开发板的 C++ 测试
+tools/                  构建与结构检查工具
 ```
 
-算法来自 SimpleFOC 的可移植子集，已移除串口监视接口和 ESP 兼容层；不依赖 Arduino core、
-Arduino IDE、esp_simplefoc 组件或下载式算法依赖。ESP32 固件的外部依赖只有 **ESP-IDF 5.5.x**
-及其工具链；SDK 不放入仓库。保留该子集是为了复用已有的控制、调制和对齐算法，
-并不表示任何电机参数已经完成实测整定。
+- [全部示例](examples/README.md)
+- [架构与扩展](docs/architecture.md)
+- [参数及串口命令](docs/bringup.md)
+- [资料与手册](docs/datasheets/README.md)
+- [验证结果与限制](docs/validation.md)
+- [实现参考与阅读顺序](docs/references.md)
+- [代码及资料来源](NOTICE.md)
 
-## ESP32 构建
-
-在已激活 ESP-IDF 5.5.2 的终端，从仓库根目录运行：
-
-```sh
-python tools/build.py 00_board_check build
-python tools/build.py 07_velocity_voltage menuconfig
-python tools/build.py 07_velocity_voltage -p COM5 flash monitor
-```
-
-也可直接以 `platforms/esp_idf` 为项目目录：
+## 本机测试
 
 ```sh
-idf.py -C platforms/esp_idf -B build/manual -D FOC_BOARD=dengfoc_v4 -D FOC_EXAMPLE=07_velocity_voltage build
-```
-
-使用脚本会按 platform/board/example 隔离构建与配置。ESP-IDF 项目没有移入 SDK，也不需要修改 SDK。
-启动默认禁止输出；串口 115200：`help`、`status`、`start`、`stop`、`target 0 1`。
-首次 `start` 可能执行电机转动对齐，先阅读[首次上板说明](docs/bringup.md)。
-
-## STM32 与其他平台
-
-见 [STM32 接入说明](platforms/stm32/README.md)。用 CubeMX 配置实际板子的外设，通过
-`foc_stm32.h` 回调表连接同一控制核心；CubeIDE/生成的 CMake 负责固件启动、链接和下载。
-本仓库没有虚构一个已适配的 STM32 型号，也不要求 STM32 使用 ESP-IDF。
-
-其他平台实现 `foc::Hardware`，并提供自己的构建入口即可。完整依赖边界见[架构说明](docs/architecture.md)。
-
-## 本机测试与资料
-
-```sh
-cmake -S . -B build/host
+python tools/check_layout.py
+cmake -S tests -B build/host
 cmake --build build/host
 ctest --test-dir build/host --output-on-failure
-python tools/check_layout.py
-python tools/check_datasheets.py
 ```
 
-[示例清单](examples/README.md) · [DengFOC V4](docs/boards/dengfoc_v4.md) ·
-[验证结果与限制](docs/validation.md) · [来源和版权](NOTICE.md)
+GitHub 上传：这是本地 Git 仓库，尚未配置 remote。先在 GitHub 创建空仓库，再按网页提示
+添加 origin 并推送 main。请确认 docs 中第三方 PDF 的再分发条件；各手册版权归原作者。
