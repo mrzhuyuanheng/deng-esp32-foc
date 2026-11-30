@@ -27,7 +27,8 @@ for folder in [bsp/'include', bsp/'src']:
                                  p.read_text(encoding='utf-8')), p
 # The shared command/state code remains host-testable; application files may use IDF.
 portable = list((root/'examples/common/include/foc').glob('*.hpp'))
-portable.append(root/'examples/common/src/session.cpp')
+portable.extend(root/'examples/common/src'/name
+                for name in ['session.cpp', 'session.hpp', 'control_types.hpp'])
 for p in portable:
     assert p.is_file(), p
     assert not re.search(r'#include\s*[<"](?:esp_|driver/|freertos/|bsp/|Arduino|SimpleFOC)',

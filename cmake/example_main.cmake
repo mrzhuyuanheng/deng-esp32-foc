@@ -2,7 +2,11 @@
 # part of the reusable BSP; it depends on SimpleFOC, UART and task scheduling.
 get_filename_component(FOC_COMMON "${CMAKE_CURRENT_LIST_DIR}/../examples/common" ABSOLUTE)
 idf_component_register(
-    SRCS "main.cpp" "${FOC_COMMON}/src/app.cpp" "${FOC_COMMON}/src/backend.cpp"
+    SRCS "main.cpp"
+         "${FOC_COMMON}/src/app.cpp"
+         "${FOC_COMMON}/src/console.cpp"
+         "${FOC_COMMON}/src/motor_control.cpp"
+         "${FOC_COMMON}/src/as5600_sensor.cpp"
          "${FOC_COMMON}/src/session.cpp"
     INCLUDE_DIRS "${FOC_COMMON}/include"
     PRIV_INCLUDE_DIRS "${FOC_COMMON}/src"
