@@ -21,6 +21,7 @@
 ## 目录
 
 ```text
+components/dengfoc_v4/   可独立引用的BSP，含board_info示例
 boards/                  开发板接线、资源、器件参数（不包含 ESP-IDF 头文件）
   dengfoc_v4/            首个已实现的 board
 components/foc_core/     可移植命令解析、目标限幅、运行状态与电机端口接口
@@ -33,6 +34,7 @@ tools/                  构建与结构检查工具
 ```
 
 - [全部示例](examples/README.md)
+- [BSP独立使用](components/dengfoc_v4/README.md)
 - [架构与扩展](docs/architecture.md)
 - [参数及串口命令](docs/bringup.md)
 - [资料与手册](docs/datasheets/README.md)
@@ -48,6 +50,12 @@ cmake -S tests -B build/host
 cmake --build build/host
 ctest --test-dir build/host --output-on-failure
 ```
+
+## 许可
+
+原创 DengFOC V4 BSP（含组件自带的board_info示例）采用
+[Apache-2.0](components/dengfoc_v4/LICENSE)。根目录的其他示例和工具尚未指定开源许可；
+第三方依赖、课程资料和手册保留各自许可，详见 [NOTICE.md](NOTICE.md)。
 
 GitHub 上传：这是本地 Git 仓库，尚未配置 remote。先在 GitHub 创建空仓库，再按网页提示
 添加 origin 并推送 main。请确认 docs 中第三方 PDF 的再分发条件；各手册版权归原作者。

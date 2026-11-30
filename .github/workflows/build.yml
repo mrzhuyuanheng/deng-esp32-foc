@@ -3,6 +3,17 @@ on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
+  bsp:
+    runs-on: ubuntu-latest
+    container: espressif/idf:v5.5.2
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile BSP-only example
+        shell: bash
+        run: |
+          . /opt/esp/idf/export.sh
+          cd components/dengfoc_v4/examples/board_info
+          idf.py build
   host:
     runs-on: ubuntu-latest
     steps:

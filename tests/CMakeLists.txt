@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(foc_core_tests LANGUAGES CXX)
+project(foc_core_tests LANGUAGES C CXX)
 enable_testing()
 add_executable(core_tests core_tests.cpp ../components/foc_core/src/session.cpp ../boards/dengfoc_v4/board.cpp)
 target_include_directories(core_tests PRIVATE ../components/foc_core/include)
@@ -10,3 +10,26 @@ else()
     target_compile_options(core_tests PRIVATE -Wall -Wextra -Werror -UNDEBUG)
 endif()
 add_test(NAME core_tests COMMAND core_tests)
+
+add_executable(board_tests board_tests.cpp ../components/dengfoc_v4/src/board_config.c)
+target_include_directories(board_tests PRIVATE ../components/dengfoc_v4/include)
+target_compile_features(board_tests PRIVATE c_std_11 cxx_std_17)
+if(MSVC)
+    target_compile_options(board_tests PRIVATE /UNDEBUG)
+else()
+    target_compile_options(board_tests PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+endif()
+add_test(NAME board_tests COMMAND board_tests)
+
+# Execute the production C BSP against fake peripheral calls. This checks
+# lifecycle/interlock logic, not real GPIO timing or FreeRTOS concurrency.
+add_executable(bsp_tests bsp_tests.c support/fake_idf.c
+    ../components/dengfoc_v4/src/board_config.c ../components/dengfoc_v4/src/dengfoc_v4.c)
+target_include_directories(bsp_tests PRIVATE support ../components/dengfoc_v4/include)
+target_compile_features(bsp_tests PRIVATE c_std_11)
+if(MSVC)
+    target_compile_options(bsp_tests PRIVATE /UNDEBUG)
+else()
+    target_compile_options(bsp_tests PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+endif()
+add_test(NAME bsp_tests COMMAND bsp_tests)

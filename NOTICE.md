@@ -13,5 +13,11 @@
 - docs/hardware：用户提供的灯哥资料，保持原文。
 - docs/datasheets：原厂或明确标注的经销商镜像，保留原始PDF，版权归对应厂商。
 
-仓库暂未选择整体开源许可证；上传GitHub并不自动赋予第三方使用权。
-发布前按自己的授权意愿选择新代码许可证，并核实第三方手册的再分发范围。
+`components/dengfoc_v4` 中原创的BSP代码、构建文件、文档和自带board_info示例
+采用 **Apache-2.0**，Copyright 2026 yhzhu。完整许可及声明见
+[LICENSE](components/dengfoc_v4/LICENSE) 和 [NOTICE](components/dengfoc_v4/NOTICE)。
+该组件参考乐鑫ESP-BSP的目录和接口组织方式，未复制其板级实现代码。
+
+仓库其他原创代码（包括根目录examples和tools）尚未选择整体开源许可证。
+BSP的Apache-2.0许可不扩展到这些目录、下载的第三方依赖、原课程代码或PDF资料，
+也不改变第三方材料的原有许可及版权标识。
