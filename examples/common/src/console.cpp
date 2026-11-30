@@ -1,4 +1,5 @@
 #include "console.hpp"
+#include "console_line.hpp"
 #include "motor_control.hpp"
 #include "current_sense_settings.hpp"
 #include "bsp/esp-bsp.h"
@@ -10,7 +11,6 @@
 
 namespace foc {
 namespace {
-constexpr size_t kLineCapacity = 96;
 constexpr uint32_t kReadTimeoutMs = 20;
 constexpr unsigned kQueueCapacity = 8;
 constexpr uint32_t kReaderStackBytes = 4096;
@@ -56,23 +56,18 @@ void Console::reader_task(void *context)
 
 void Console::read_loop()
 {
-    char line[kLineCapacity] = {};
-    size_t length = 0;
-    bool overflow = false;
+    ConsoleLine line;
     for (;;) {
         uint8_t ch = 0;
         if (uart_read_bytes(UART_NUM_0, &ch, 1, pdMS_TO_TICKS(kReadTimeoutMs)) <= 0) {
             continue;
         }
-        if (ch == '\r') {
-            continue;
-        }
-        if (ch == '\n') {
-            if (overflow) {
+        const auto result = line.push(ch);
+        if (result != ConsoleLine::Result::pending) {
+            if (result == ConsoleLine::Result::discarded) {
                 std::puts("line too long; discarded");
-            } else if (length) {
-                line[length] = 0;
-                auto c = parse_command(line);
+            } else {
+                auto c = parse_command(line.text());
                 if (c.kind == CommandKind::stop) {
                     // stop不能只排队：控制任务可能正阻塞于对齐，先直接关使能再清空旧命令。
                     bsp_motor_gate_emergency_stop();
@@ -82,14 +77,6 @@ void Console::read_loop()
                 if (xQueueSend(commands_, &e, 0) != pdTRUE) {
                     std::puts("command queue full; retry");
                 }
-            }
-            length = 0;
-            overflow = false;
-        } else if (!overflow) {
-            if (ch < 32 || ch > 126 || length >= sizeof(line) - 1) {
-                overflow = true;
-            } else {
-                line[length++] = static_cast<char>(ch);
             }
         }
     }
@@ -114,7 +101,8 @@ void Console::print_startup(const Example& example, const bsp_board_config_t& b)
 
 void Console::print_help()
 {
-    std::puts("help | status | start | stop | target <0|1> <value> (newline terminated)");
+    std::puts("help | status | start | stop | target <0|1> <value> (CR/LF terminated)");
+    std::puts("Input is not echoed; type a full command then press Enter.");
     std::puts("position units=rad; speed=rad/s; torque current=A. stop affects BOTH motors.");
 }
 
