@@ -51,6 +51,7 @@ tools/                  结构与资料完整性检查
 
 - [全部示例](examples/README.md)
 - [BSP独立使用](components/dengfoc_v4/README.md)
+- [示例共享代码与阅读顺序](examples/common/README.md)
 - [架构与扩展](docs/architecture.md)
 - [参数及串口命令](docs/bringup.md)
 - [资料与手册](docs/datasheets/README.md)

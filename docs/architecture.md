@@ -42,6 +42,14 @@ flowchart TD
 即可使用BSP C接口。不需要examples/common或本仓库的cmake文件。
 BSP自带的 `components/dengfoc_v4/examples/board_info` 验证这条独立构建路径。
 
+## common内部模块
+
+对外仅导出 `foc/app.hpp` 和 `foc/example.hpp`，各示例不需要包含SDK或内部状态机头文件。
+app.cpp负责组装与调度；Console负责UART、接收任务和输出；Session管理命令与状态；
+MotorControl组装SimpleFOC并执行控制；CheckedAS5600独立处理设备访问。
+Session的执行接口MotorPort保留在内部，以便主机测试；内部头文件不作为公共组件API。
+阅读顺序、单位和任务约定见 [common说明](../examples/common/README.md)。
+
 ## 资源所有权
 
 - BSP首先将GPIO12和全部PWM引脚初始化为关闭状态；后续PWM波形由esp_simplefoc管理。
@@ -74,5 +82,5 @@ PWM是20kHz；控制更新目标是1kHz，须以实测为准。串口输出亦�
 - AS5600 使用独立 IDF 新 I2C 驱动实现 `Sensor` 接口，增加事务超时、磁场状态和失败锁存。
   不把读取失败的 -1 rad 当作有效角度。此适配不是另一套 FOC 算法。
 - 相电流使用官方 ADC oneshot + 校准；两相顺序采样，不是同时采样。
-- 不给每个驱动对象配置 GPIO12。公共使能只由 Gate 管理，单轴故障也关闭全板。
+- 不给每个驱动对象配置 GPIO12。公共使能只由BSP管理，单轴故障也关闭全板。
 - dq 电流环与课程的简化 Iq 环不同，PI参数需重新整定；角度/速度使用 rad、rad/s。
