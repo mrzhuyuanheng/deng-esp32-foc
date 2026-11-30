@@ -1,40 +1,62 @@
-# 架构和扩展
+# DengFOC V4 BSP 与示例
 
-## 依赖方向
+## 组件与应用的边界
 
-examples -> platform app -> foc_core + board + esp_simplefoc
+`components/` 只有 `dengfoc_v4`，这是可单独用于其他ESP-IDF工程的板级支持包。
+它采用ESP-BSP的公共头文件约定，但不是官方收录的组件，也没有发布到组件仓库。
+板包源码不依赖FOC算法、示例命令、PID或任务调度。
 
-core 定义 `MotorPort`，不包含 FreeRTOS、ESP-IDF、Arduino 或 STM32 头文件。
-platform 实现电机端口及任务/通信；board 只给出连线、公共资源、采样电阻等板级事实。
-电机极对数、供电、输出限值、PID 是应用配置，不硬编码成 board 属性。
+- BSP：固定接线、板级物理参数、共享电机电源使能、两路I2C总线。
+- `examples/common`：命令/限幅/状态、SimpleFOC对象、AS5600设备适配、UART和控制任务。
+- `examples/<name>/main/main.cpp`：明确选择本示例的模式、轴数和调制方式。
+- `esp_simplefoc`：外部算法和PWM/ADC驱动组件，由各电机示例的manifest声明。
 
 ```mermaid
 flowchart TD
-  E[独立 examples] --> P[ESP-IDF platform]
-  P --> C[可移植 core / MotorPort]
-  P --> B[boards / DengFOC V4]
-  P --> F[官方 esp_simplefoc 算法与 PWM / ADC]
-  P --> I[AS5600 I2C / FreeRTOS / UART]
-  S[未来 STM32 platform] -. 实现同一接口 .-> C
+  E[电机示例 main] --> A[examples/common 共享应用源码]
+  A --> B[dengfoc_v4 BSP]
+  A --> F[esp_simplefoc]
+  B --> I[外部 ESP-IDF SDK]
+  A --> I
+  T[独立 board_info 示例] --> B
 ```
 
-`espressif/arduino-foc`是官方组件依赖的算法库名称，本工程不链接Arduino core，也没有setup/loop。
-ESP32上的Arduino本身同样运行于FreeRTOS之上。迁到ESP-IDF的意义是明确调度、采样、驱动和资源边界，
-不代表只换框架就必然提高性能。高带宽电流控制仍需同步采样、时序测量和控制参数整定。
+公共C接口入口为 `bsp/esp-bsp.h`；`bsp/config.h` 提供不依赖SDK的只读板级描述。
+完整接口、接线和资源使用约定见 [BSP说明](../components/dengfoc_v4/README.md)。
 
-## 添加 board
+## example 怎样使用公共代码
 
-1. 建立 `boards/<name>/board.cpp`，实现 `foc::board()`。
-2. 增加 `board.cmake` 声明真实芯片 target，核对 PWM、编码器总线、ADC 和使能极性。
-3. `python tools/build.py <example> --board <name> build` 使用独立配置目录。
-4. 若目标不是经典 ESP32，使用对应 IDF target 并检查 MCPWM 数量；本版 platform 强制 MCPWM，
-   不会悄悄降级 LEDC。当前所有课程示例只承诺经典 ESP32 的编译基线。
+1. `examples/<name>/CMakeLists.txt` 包含根目录的 `cmake/example.cmake`。
+   它通过 `EXTRA_COMPONENT_DIRS` 注册根目录components，再包含外部IDF的project.cmake。
+2. `main/CMakeLists.txt` 包含 `cmake/example_main.cmake`。
+   它将main.cpp和examples/common源码编入本示例的main组件，并声明BSP、SimpleFOC和SDK依赖。
+3. `main/idf_component.yml` 只声明本应用的依赖；BSP自己的manifest不依赖SimpleFOC。
+   `main/Kconfig.projbuild` 用rsource引入examples/common的应用参数。
+4. 启动后main.cpp调用 `foc::run_example()`：先初始化BSP使能，再组装电机和控制任务。
 
-## 添加平台
+每个示例进入目录后直接执行 `idf.py build flash monitor`。SDK在仓库外，由IDF_PATH定位；
+不需要复制到SDK或修改SDK，也没有额外构建包装脚本。每个示例保留自己的sdkconfig、build和锁文件。
+根目录是工程集合，不是一个固件工程；`examples/common` 也不是独立工程或公共组件。
 
-实现新的 `MotorPort` 和 `run_example()`、调度/串口及构建入口。STM32 HAL/LL 的
-PWM、ADC触发、编码器、计时均应留在新 platform 内。可复用 core 与示例语义，不能把 ESP32
-的引脚编号、FreeRTOS 配置或厂商组件直接带到 STM32。
+仅使用开发板时，在其他工程中引用components/dengfoc_v4，并声明 `REQUIRES dengfoc_v4`，
+即可使用BSP C接口。不需要examples/common或本仓库的cmake文件。
+BSP自带的 `components/dengfoc_v4/examples/board_info` 验证这条独立构建路径。
+
+## 资源所有权
+
+- BSP首先将GPIO12和全部PWM引脚初始化为关闭状态；后续PWM波形由esp_simplefoc管理。
+  BSP重复初始化不改写已运行的GPIO。板级使能只由BSP管理。
+- BSP持有两个I2C控制器；示例的CheckedAS5600使用借用的总线句柄添加设备，并负责删除设备。
+  总线初始化/释放由调用者串行安排，删除前必须停止事务、移除设备；失败时保留句柄。
+- 电流ADC由esp_simplefoc管理，BSP只提供引脚和换算的物理默认值，避免双重初始化ADC。
+- 电机参数、PID、控制限值由应用配置。采样电阻/增益默认来自BSP；Kconfig中0使用BSP值，
+  正数覆盖。已有sdkconfig的非零值继续有效；日志与实际采样使用同一解析函数。
+
+## 当前范围
+
+当前只有DengFOC V4 / 经典ESP32。BSP可以使用ESP-IDF类型，不追求跨MCU HAL。
+未来新增板包时按真实硬件提供相应组件和适配；目前不添加板型选择器或STM32接口。
+BSP电机使能接口是本项目的扩展，不属于官方统一电机API。
 
 ## 调度
 

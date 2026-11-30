@@ -1,0 +1,97 @@
+{
+  "date": "2026-11-30",
+  "idf": "v5.5.4-1037-g1576525dac",
+  "target": "esp32",
+  "hardware_tested": false,
+  "host_tests_passed": 7,
+  "builds": [
+    {
+      "example": "00_board_check",
+      "status": "passed",
+      "bytes": 465120,
+      "sha256": "1628eb594a9c3916cf07954c6672f6aba87079bcc7726bda45519675182f9dc9"
+    },
+    {
+      "example": "05_openloop_velocity",
+      "status": "passed",
+      "bytes": 465120,
+      "sha256": "0ce4ef71a3082fe932a24f2d8f48188a945812a349fe0216471ecd389bf81553"
+    },
+    {
+      "example": "06_position_voltage",
+      "status": "passed",
+      "bytes": 465120,
+      "sha256": "616d47ffe7bed6cc197ab0679da23dd007d8b6a4fdbfaf8efc619e2f3c1a315c"
+    },
+    {
+      "example": "07_velocity_voltage",
+      "status": "passed",
+      "bytes": 465120,
+      "sha256": "3734a59f697bd66fba962ee3430082dff2312a369daa1d1e67c9acb4c0b87dfc"
+    },
+    {
+      "example": "08_current_torque",
+      "status": "passed",
+      "bytes": 465120,
+      "sha256": "af8a9be110689d8c5d3ac8980e5d448f341ebf209217cd6a7dc12f82d5cad874"
+    },
+    {
+      "example": "09_velocity_current",
+      "status": "passed",
+      "bytes": 465120,
+      "sha256": "ac19acd2ee998f6e69d79fd32c9f48b9ba3b61735fe3cdef1d3938a0dea4c2da"
+    },
+    {
+      "example": "09_position_current",
+      "status": "passed",
+      "bytes": 465120,
+      "sha256": "1be3a873aed6ab4e6c4dae5a7bd54bf02b84e2881bcd45b8a6db7234cfc1134d"
+    },
+    {
+      "example": "09_position_torque",
+      "status": "passed",
+      "bytes": 465120,
+      "sha256": "fa24b6d7a341eaed18d9f4afa3419de2e88e3b24bacfd1e68eaea9266baab7e9"
+    },
+    {
+      "example": "10_dual_position_current",
+      "status": "passed",
+      "bytes": 465120,
+      "sha256": "2af76449d283990e5f92edbc5fa2a589e5097c110e511408e4635f93d71c9035"
+    },
+    {
+      "example": "11_svpwm_current",
+      "status": "passed",
+      "bytes": 465120,
+      "sha256": "1f67d052e76b4446a388119ae6d1fe2c73fe0d02865feded0247c831550575c8"
+    },
+    {
+      "example": "11_dual_svpwm_current",
+      "status": "passed",
+      "bytes": 465120,
+      "sha256": "6aedd5bfff2dd0efee2a615547cea2c91db9811cf86a61991d93a65f0c70f716"
+    },
+    {
+      "example": "bsp/board_info",
+      "status": "passed",
+      "bytes": 157152,
+      "sha256": "132f06975028a4b85bc257037fbfdb73e4a448a93be5625d8a970b14a6168b57"
+    }
+  ],
+  "source_sha256": {
+    "cmake/example.cmake": "0968b1df1e19527b45262475067cd283cffec7607649fdde64faa32cc53eb4de",
+    "cmake/example_main.cmake": "165f55d969b83455d64629c9e126545ee8723c77477ecbb793c2919a52b37813",
+    "components/dengfoc_v4/include/bsp/config.h": "cb95bdd36763f25b1bc3c3071915dd16aa1bdc344eec8dc8cc258dfe4ce973a0",
+    "components/dengfoc_v4/include/bsp/dengfoc_v4.h": "f0d5f43343579a57ce078b184b4ac39301151111a96b66fcd7648f7522edb447",
+    "components/dengfoc_v4/include/bsp/esp-bsp.h": "7e374322b2e1b0e6630d7489f45704b4fb1cb578e08b814170eb2d92251a4521",
+    "components/dengfoc_v4/src/board_config.c": "cda4b12d065e1ff92bd0a5ecceac25eec42704cc8d493c8cfb856152acb04d3c",
+    "components/dengfoc_v4/src/dengfoc_v4.c": "c7098e5c69f428cf32adeddfa6c26c1a81877e3772e50ca47cdb4557c4593ccd",
+    "examples/common/include/foc/app.hpp": "969be1c4e1f5dabff44aeec6aecb5c805fea7136e713b4f1baf056a39f3e6e8e",
+    "examples/common/include/foc/types.hpp": "62c47fd973f89c0e67b15bd7184237d7cc5d1a8ee75e63a5076e48b3eabb2de1",
+    "examples/common/src/app.cpp": "952addbfaee8ba523bb97b2bf46fa340fd6574d2f98989c0d879c92b8f281b58",
+    "examples/common/src/backend.cpp": "e79f2089094cc9ce35b56a5aa541f1dbb9743d5b23c06adf0022f3479067061e",
+    "examples/common/src/backend.hpp": "b268f3b20404841739ff55d364b6191003d8dabc2a52f03062f72489a336ecfa",
+    "examples/common/src/current_sense_settings.hpp": "04c596415d08a02f636d24d66f7283f49c4006946bb811413555618094fe4a1b",
+    "examples/common/src/session.cpp": "9bd27fb8d15a84acee9e8ed4676e2e05886e14a1bbe30b94d3c2f2e1bb4e0889"
+  }
+}

@@ -2,6 +2,49 @@
 
 日期：2026-11-29至2026-11-30。此记录区分构建验证与实物验证。
 
+## BSP与示例整合（当前代码）
+
+- `components/` 仅保留dengfoc_v4；应用和状态机源码已移到examples/common并编入各main。
+- Linux主机测试7/7通过：命令状态、板级描述、四种采样参数配置，以及真实BSP C代码的
+  gate/I2C生命周期。SDK替身覆盖初始化失败重试、重复初始化、旧启动代数拒绝、GPIO使能失败、
+  双总线与删除失败；不模拟FreeRTOS并发或真实电气时序。C为GCC 9.5.0，C++为GCC 11.4.0。
+- 全部11个电机示例从各自目录通过标准 `idf.py build` 完成编译、链接和分区检查。
+- BSP自带board_info示例同样完成构建。构建元数据确认其不包含esp_simplefoc/arduino-foc；
+  电机示例包含BSP和SimpleFOC，不再包含旧boards/foc_core/esp_idf应用组件。
+- 使用外部SDK `v5.5.4-1037-g1576525dac`，Xtensa GCC 14.2.0
+  （`esp-14.2.0_20260121`）。CI仍固定5.5.2，本轮没有运行云端CI。
+- 原有示例锁文件保留5.5.2基线，同时更新组件manifest哈希；新board_info锁文件记录本轮5.5.4。
+- 结构检查、12份资料哈希检查和独立代码review通过。未烧录、未运行monitor、未连接电机。
+- 本轮产物大小、SHA256和源文件哈希见 [bsp-validation-results.json](bsp-validation-results.json)。
+  这些哈希对应后续添加Apache-2.0许可声明之前的构建；许可更新只修改声明、注释和元数据，
+  不改变运行逻辑，因此该次更新未重新编译固件。
+
+## 分提交快照复核（2026-11-30）
+
+为检查提交之间没有缺失依赖，从Git暂存区分别导出独立源码快照：
+
+- `fc50eb0`：保留旧工程结构，新增独立BSP；3项主机测试、
+  旧结构检查及BSP board_info的完整固件构建通过。
+- `af36eb2`：电机示例迁移完成；7项主机测试、结构/资料检查及00_board_check的
+  完整固件构建通过。此快照包含Apache-2.0声明。
+- 两次复核使用上面记录的外部5.5.4开发SDK，仅构建，不烧录。完整11项示例矩阵结果仍见上节。
+
+以下均为整合前的历史验证记录，不替代上面的当前结果。
+
+## 板级解耦与标准构建入口复查（2026-11-30）
+
+- Linux 主机 GCC 11.4.0：独立 core / board 测试及四种采样配置测试共6项通过。
+  覆盖板级默认、单项覆盖、双项覆盖和无效采样参数；core 测试不再使用 board 头文件或源文件。
+- 从 `examples/00_board_check` 直接执行 `idf.py build`，编译、链接和分区检查通过，
+  app 为465152字节；没有使用 Python 构建包装脚本。
+- 本次使用仓库外 `/home/yhzhu/esp/esp-idf`，版本 `v5.5.4-1037-g1576525dac`，
+  Xtensa GCC 14.2.0（`esp-14.2.0_20260121`）。仓库文档、CI和锁文件仍保留5.5.2基线。
+- 新生成 sdkconfig 的 `FOC_SHUNT_MOHM` / `FOC_CURRENT_GAIN` 均为0，使用 board 默认值。
+- 11个示例结构检查通过；CI已改为在示例目录执行 `idf.py build`，本次没有运行云端CI。
+- 本次未重新编译其他10个示例，未执行 flash / monitor，也没有实物验证。
+
+以下为改动前的5.5.2构建记录，`validation-results.json` 保留对应的历史产物校验值。
+
 ## 环境
 
 - Windows x64，ESP-IDF v5.5.2，ESP32 target。
