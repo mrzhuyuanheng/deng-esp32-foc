@@ -5,6 +5,9 @@
 #include <cmath>
 #include "sdkconfig.h"
 #include "bsp/esp-bsp.h"
+#include "freertos/task.h"
+#include "freertos/queue.h"
+#include "driver/uart.h"
 #include EXAMPLE_SOURCE
 
 // 执行真实例程入口和公共流程，仅将外设/FOC/串口边界替换为主机替身。
@@ -35,6 +38,18 @@ int main(int argc, char **argv)
     if (scenario == "current-failure") {
         fake_current_fail_axis = failing_axis;
     }
+    if (scenario == "console-failure") {
+        fake_task_create_ok = false;
+    }
+    if (scenario == "control-failure") {
+        fake_task_fail_name = "foc_control";
+    }
+    if (scenario == "rx-failure") {
+        fake_task_fail_name = "console_rx";
+    }
+    if (scenario == "queue-failure") {
+        fake_queue_create_ok = false;
+    }
     int iterations = 0;
     // 校准阶段任一时刻只允许一轴 enabled。
     fake_calibration_hook = [] {
@@ -58,6 +73,7 @@ int main(int argc, char **argv)
         if (iterations == 1) {
             fake_commands.push_back({'T', "1\n"});
             fake_commands.push_back({'U', "1\n"});
+            fake_commands.push_back({'R', "\n"});
         }
         if (iterations == 3) {
             assert(command.callbacks.count('T') == 0 && command.callbacks.count('U') == 0);
@@ -65,6 +81,12 @@ int main(int argc, char **argv)
         }
 #else
         assert(fake_gate && fake_motors.size() == TEST_AXES);
+#if TEST_MODE != 0
+        assert(fake_console_entry != nullptr);
+        assert(fake_core == 1);
+        for (const auto *task : fake_aux_tasks)
+            assert(task->core == 0);
+#endif
         assert(fake_sensor_ports.size() == (TEST_MODE == 1 ? 0 : TEST_AXES));
         assert(fake_current_axes.size() == (TEST_HAS_CURRENT ? TEST_AXES : 0));
         assert(fake_calibrations == (TEST_MODE == 1 ? 0 : TEST_AXES));
@@ -88,7 +110,24 @@ int main(int argc, char **argv)
 #endif
         }
         if (iterations == 3) {
+#ifdef TEST_IMMEDIATE_TARGET
+            assert(approximately_equal(m.target_at_foc, 0.005f));
+#else
+            assert(approximately_equal(m.target_at_foc,
+                                       direct ? (TEST_MODE == 7 ? -0.3f : -1.0f) : 0));
+#endif
+        }
+        if (iterations == 3) {
             assert(approximately_equal(m.target, direct ? 0.01f : 0.005f));
+#if TEST_MODE != 0
+#ifdef TEST_IMMEDIATE_TARGET
+            assert(approximately_equal(fake_loop_setpoint, m.target));
+#endif
+#endif
+            // 查询与诊断清零不得更改目标或从串口任务访问传感器。
+            fake_commands.push_back({'R', "\n"});
+            fake_commands.push_back({'D', "0\n"});
+            fake_commands.push_back({'D', "\n"});
 #if TEST_AXES == 2
             assert(approximately_equal(fake_motors[1]->target, -0.002f));
 #endif
@@ -130,14 +169,26 @@ int main(int argc, char **argv)
         assert(!fake_gate);
         if (scenario == "timeout") {
             assert(iterations >= 7 && !fake_motors[0]->enabled);
+            fake_uart_tx.clear();
+            fake_commands.push_back({'T', "0.002\n"});
+            fake_commands.push_back({'R', "\n"});
+            fake_dispatch(0);
+            assert(fake_uart_tx.find("control stopped; reset") != std::string::npos);
+            assert(!fake_gate && !fake_motors[0]->enabled);
             const auto count = fake_motors.size();
             const auto ticks = iterations;
             app_main(); // startup-once guard must not reconstruct resources or re-enable
             assert(!fake_gate && fake_motors.size() == count && iterations == ticks);
         } else {
             assert(iterations == 0);
-            if (scenario == "calibration-failure") {
-                assert(fake_calibrations == TEST_AXES);
+            if (scenario == "rx-failure") {
+                for (const auto *task : fake_aux_tasks) {
+                    assert(!task->alive);
+                }
+            }
+            if (scenario == "calibration-failure" || scenario == "console-failure" ||
+                scenario == "rx-failure" || scenario == "queue-failure") {
+                assert(fake_calibrations == (TEST_MODE == 0 || TEST_MODE == 1 ? 0 : TEST_AXES));
                 for (auto *m : fake_motors) {
                     assert(!m->enabled);
                 }

@@ -29,7 +29,8 @@ files.extend(sorted(
 ))
 files.extend(
     root / 'tests' / name
-    for name in ['native_example_tests.cpp', 'example_config_tests.cpp']
+    for name in ['native_example_tests.cpp', 'example_config_tests.cpp',
+                 'response_helpers_tests.cpp', 'async_console_tests.cpp', 'serial_console_tests.cpp', 'runtime_state_tests.cpp', 'synchronous_console_tests.cpp']
 )
 files.extend(sorted(
     path for path in (root / 'tests/native_support').rglob('*')

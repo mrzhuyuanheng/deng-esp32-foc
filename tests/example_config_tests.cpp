@@ -48,6 +48,14 @@ int main(int argc, char **argv)
     case 11:
         config.target_mapping = foc::TargetMapping::position_to_current;
         break;
+    case 12:
+        config.move_before_foc = true;
+        config.motion = MotionControlType::velocity;
+        break;
+    case 13:
+        config.move_before_foc = true;
+        config.target_mapping = foc::TargetMapping::position_to_voltage;
+        break;
     default:
         assert(false);
     }

@@ -1,0 +1,359 @@
+#include "motor_runtime.hpp"
+#include "example_config.hpp"
+#include "current_sense_settings.hpp"
+#include "sdkconfig.h"
+#include "bsp/esp-bsp.h"
+#include "esp_timer.h"
+#include "freertos/task.h"
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <optional>
+
+namespace foc::detail {
+namespace {
+// 包装真实读取，不增加 I2C 访问，也不修改上游组件。
+class TimedAS5600 : public AS5600
+{
+public:
+    using AS5600::AS5600;
+    DurationStats reads;
+    uint64_t failures = 0;
+
+    float getSensorAngle() override
+    {
+        const auto started = esp_timer_get_time();
+        const float angle = AS5600::getSensorAngle();
+        reads.record(esp_timer_get_time() - started);
+        if (!std::isfinite(angle) || angle < 0) {
+            ++failures;
+        }
+        return angle;
+    }
+};
+
+// 每轴的原生对象与目标。optional 只预留存储，emplace 时才真正构造对象。
+// 开环不构造 sensor，电压模式不构造 current；控制循环中不重建对象。
+// 成员按逆序销毁，motor 必须先于它借用的 current/sensor/driver 销毁。
+struct Axis
+{
+    std::optional<BLDCDriver3PWM> driver;
+    std::optional<TimedAS5600> sensor;
+    std::optional<InlineCurrentSense> current;
+    std::optional<BLDCMotor> motor;
+    float target = 0; // 输入目标；单位由配置决定，未做位置误差换算。
+};
+
+struct MotorRuntime
+{
+    ExampleConfig config;
+    Axis axes[BSP_MOTOR_AXIS_COUNT];
+    DurationStats periods, steps, apply_latency;
+    int64_t previous_loop_us = 0;
+    uint64_t missed_periods = 0;
+    uint32_t applied_sequence = 0;
+};
+
+MotorRuntime& runtime()
+{
+    static MotorRuntime instance;
+    return instance;
+}
+
+void clear_control_diagnostics()
+{
+    auto& context = runtime();
+    context.periods = {};
+    context.steps = {};
+    context.apply_latency = {};
+    context.missed_periods = 0;
+    // 保留上一轮时间，不能漏掉包含清零命令的控制间隔。
+    for (unsigned i = 0; i < context.config.axes; ++i) {
+        if (context.axes[i].sensor) {
+            context.axes[i].sensor->reads = {};
+            context.axes[i].sensor->failures = 0;
+        }
+    }
+}
+
+bool init_axis(unsigned axis_index,
+               const bsp_axis_config_t& pins,
+               const idf::CurrentSenseSettings& sense_settings)
+{
+    auto& context = runtime();
+    auto& axis = context.axes[axis_index];
+
+    // 1. 按需初始化编码器。总线由原生 AS5600 拥有，不重复调用 BSP I2C。
+    if (context.config.motion != MotionControlType::velocity_openloop) {
+        axis.sensor.emplace(static_cast<i2c_port_t>(pins.i2c_port),
+                            static_cast<gpio_num_t>(pins.scl),
+                            static_cast<gpio_num_t>(pins.sda));
+        axis.sensor->init();
+        const float angle = axis.sensor->getSensorAngle();
+        if (!std::isfinite(angle) || angle < 0) {
+            std::printf("M%u AS5600 failed\n", axis_index);
+            return false;
+        }
+    }
+
+    // 2. 建立 PWM 驱动并保持关闭；轴编号同时选择对应的 MCPWM 组。
+    axis.driver.emplace(pins.pwm[0], pins.pwm[1], pins.pwm[2]);
+    axis.driver->voltage_power_supply = CONFIG_FOC_BUS_MV / 1000.0f;
+    axis.driver->voltage_limit = axis.driver->voltage_power_supply;
+    if (!axis.driver->init(static_cast<int>(axis_index))) {
+        std::printf("M%u PWM failed\n", axis_index);
+        return false;
+    }
+    axis.driver->disable();
+
+    // 3. 关联原生对象并设置控制参数，此时仍未开启共享电源。
+    axis.motor.emplace(axis_index == 0 ? CONFIG_FOC_POLE_PAIRS_M0 : CONFIG_FOC_POLE_PAIRS_M1);
+    auto& motor = *axis.motor;
+    motor.linkDriver(&*axis.driver);
+    if (axis.sensor) {
+        motor.linkSensor(&*axis.sensor);
+    }
+    detail::configure_motor(motor, context.config);
+
+    // 4. 电流模式才配置 ADC。引脚在构造时传入，init 内部读取零电流偏置。
+    if (context.config.torque == TorqueControlType::foc_current) {
+        axis.current.emplace(sense_settings.shunt_ohms,
+                             sense_settings.gain,
+                             pins.current_adc[0],
+                             pins.current_adc[1]);
+        axis.current->linkDriver(&*axis.driver);
+        if (!axis.current->init()) {
+            std::printf("M%u current sense failed\n", axis_index);
+            return false;
+        }
+
+        // offset 单位为 V；区间检查只排除明显异常，不能证明模块/相序正确。
+        if (!std::isfinite(axis.current->offset_ia) || !std::isfinite(axis.current->offset_ib) ||
+            axis.current->offset_ia < 0.3f || axis.current->offset_ia > 3.0f ||
+            axis.current->offset_ib < 0.3f || axis.current->offset_ib > 3.0f) {
+            std::printf("M%u invalid current offsets\n", axis_index);
+            return false;
+        }
+
+        motor.linkCurrentSense(&*axis.current);
+        std::printf("M%u shunt=%.3f mOhm gain=%.3f offsets=%.6f,%.6f V\n",
+                    axis_index,
+                    static_cast<double>(sense_settings.shunt_ohms) * 1000.0,
+                    static_cast<double>(sense_settings.gain),
+                    static_cast<double>(axis.current->offset_ia),
+                    static_cast<double>(axis.current->offset_ib));
+    }
+
+    // 5. motor.init 内部会 enable，因此成功后再 disable，等待各轴一起完成初始化。
+    if (!motor.init()) {
+        std::printf("M%u motor initialization failed\n", axis_index);
+        return false;
+    }
+    motor.disable();
+    return true;
+}
+
+bool calibrate()
+{
+    auto& context = runtime();
+    if (bsp_motor_gate_enable(bsp_motor_gate_generation()) != ESP_OK) {
+        stop_motors();
+        return false;
+    }
+
+    // GPIO12 控制驱动电源；等待电源稳定后才执行对齐。
+    vTaskDelay(pdMS_TO_TICKS(20));
+
+    // 双轴也逐个校准，避免一个转子对齐时另一个轴继续输出。
+    if (context.config.motion != MotionControlType::velocity_openloop) {
+        for (unsigned axis_index = 0; axis_index < context.config.axes; ++axis_index) {
+            auto& motor = *context.axes[axis_index].motor;
+            motor.enable();
+            if (!motor.initFOC()) {
+                stop_motors();
+                std::printf("M%u calibration failed; shared gate disabled\n", axis_index);
+                return false;
+            }
+            motor.disable(); // 当前轴校准完先禁用，再处理下一轴。
+        }
+    }
+
+    // 所有校准都成功后，才一起进入运行状态。
+    for (unsigned axis_index = 0; axis_index < context.config.axes; ++axis_index) {
+        context.axes[axis_index].motor->enable();
+    }
+    return true;
+}
+
+} // namespace
+
+void stop_motors()
+{
+    auto& context = runtime();
+    bsp_motor_gate_disable();
+    for (unsigned axis_index = 0; axis_index < context.config.axes; ++axis_index) {
+        context.axes[axis_index].motor->disable();
+    }
+}
+
+Snapshot capture_motor_snapshot()
+{
+    auto& context = runtime();
+    Snapshot snapshot;
+    snapshot.gate = bsp_motor_gate_is_enabled();
+    snapshot.periods = context.periods;
+    snapshot.steps = context.steps;
+    snapshot.apply_latency = context.apply_latency;
+    snapshot.missed_periods = context.missed_periods;
+    snapshot.applied_sequence = context.applied_sequence;
+    for (unsigned i = 0; i < context.config.axes; ++i) {
+        const auto& axis = context.axes[i];
+        const auto& motor = *axis.motor;
+        snapshot.axes[i] = {axis.target,
+                            motor.target,
+                            motor.shaft_angle,
+                            motor.shaft_velocity,
+                            motor.current_sp,
+                            motor.current.q,
+                            motor.current.d,
+                            motor.voltage.q,
+                            axis.current.has_value()};
+        if (axis.sensor) {
+            snapshot.reads[i] = axis.sensor->reads;
+            snapshot.failures[i] = axis.sensor->failures;
+        }
+    }
+    return snapshot;
+}
+
+bool initialize_motors(const ExampleConfig& requested)
+{
+    auto& context = runtime();
+    if (!detail::valid_config(requested)) {
+        std::puts("invalid FOC example configuration");
+        return false;
+    }
+    context.config = requested;
+    const auto& config = context.config;
+
+    const auto& board = *bsp_board_get_config();
+    const auto sense_settings = idf::current_sense_settings(board);
+    if (CONFIG_FOC_OUTPUT_MV > CONFIG_FOC_BUS_MV / 2 ||
+        CONFIG_FOC_ALIGN_MV > CONFIG_FOC_OUTPUT_MV ||
+        (config.torque == TorqueControlType::foc_current && !sense_settings.valid())) {
+        std::puts("invalid current-sense or voltage configuration");
+        return false;
+    }
+    std::printf("%s: automatic startup; calibration may move the rotors\n", config.name);
+
+    // 阶段二：关使能时初始化所有轴，再统一上电并逐轴校准。
+    for (unsigned axis_index = 0; axis_index < config.axes; ++axis_index) {
+        if (!init_axis(axis_index, board.axes[axis_index], sense_settings)) {
+            return false;
+        }
+    }
+    if (!calibrate()) {
+        return false;
+    }
+
+    clear_control_diagnostics();
+    return true;
+}
+
+void run_control_loop(RuntimeExchange& exchange, void (*service_commands)())
+{
+    auto& context = runtime();
+    const auto& config = context.config;
+    // 阶段四：独占控制对象的循环。开环计时从启动完成开始，目标为零也计时。
+    const int64_t started_us = esp_timer_get_time();
+    TickType_t wake_tick = xTaskGetTickCount();
+    uint32_t submitted_sequence = 0;
+    int64_t submitted_at_us = 0;
+    while (true) {
+        const auto request = exchange.consume_targets();
+        const auto sequence = request.sequence;
+        const auto received_us = request.received_us;
+        for (unsigned i = 0; i < config.axes; ++i) {
+            context.axes[i].target = request.values[i];
+        }
+        if (request.reset_diagnostics) {
+            clear_control_diagnostics();
+        }
+        const int64_t loop_us = esp_timer_get_time();
+        if (context.previous_loop_us) {
+            context.periods.record(loop_us - context.previous_loop_us);
+        }
+        context.previous_loop_us = loop_us;
+        if (config.motion == MotionControlType::velocity_openloop &&
+            esp_timer_get_time() - started_us > CONFIG_FOC_OPENLOOP_TIMEOUT_MS * 1000LL) {
+            exchange.stop_accepting();
+            stop_motors();
+            exchange.publish(capture_motor_snapshot());
+            std::puts("open-loop time limit reached; reset to run again");
+            return;
+        }
+
+        for (unsigned axis_index = 0; axis_index < config.axes; ++axis_index) {
+            auto& axis = context.axes[axis_index];
+            auto& motor = *axis.motor;
+
+            // 原生 2.4 在 loopFOC 中更新相电压；开环同样需要此调用。
+            // 电流模式还会在此读取 ADC、计算 Id/Iq，再运行 PI。
+            const bool immediate = config.move_before_foc &&
+                                   config.motion == MotionControlType::torque &&
+                                   config.target_mapping == TargetMapping::direct;
+            if (immediate) {
+                motor.move(axis.target);
+            }
+            motor.loopFOC();
+
+            float target = axis.target;
+            if (config.target_mapping != TargetMapping::direct) {
+                // 输入是绝对位置 rad；用位置误差直接产生限幅电压/电流。
+                // 这条路径不走原生 angle 模式的位置—速度级联。
+                motor.shaft_angle = motor.shaftAngle();
+                const float bound = config.target_mapping == TargetMapping::position_to_voltage
+                                        ? motor.voltage_limit
+                                        : motor.current_limit;
+                target =
+                    std::clamp((target - motor.shaft_angle) * CONFIG_FOC_POSITION_P_MILLI / 1000.0f,
+                               -bound,
+                               bound);
+            }
+
+            if (!immediate) {
+                motor.move(target);
+            }
+        }
+
+        // 原生2.4含开环在内均由loopFOC写PWM；后置move目标下一轮才真正输出。
+        const bool applied_now = config.move_before_foc;
+        const uint32_t foc_sequence = applied_now ? sequence : submitted_sequence;
+        const int64_t foc_received_us = applied_now ? received_us : submitted_at_us;
+        if (config.async_console && foc_sequence != context.applied_sequence) {
+            context.apply_latency.record(esp_timer_get_time() - foc_received_us);
+            context.applied_sequence = foc_sequence;
+        }
+        submitted_sequence = sequence;
+        submitted_at_us = received_us;
+        // 异步模式只发布快照；同步模式保留原有控制顺序。
+        context.steps.record(esp_timer_get_time() - loop_us);
+        exchange.publish(capture_motor_snapshot());
+        if (service_commands) {
+            service_commands();
+        }
+
+        if (config.async_console) {
+            const TickType_t now = xTaskGetTickCount();
+            if (detail::missed_deadline(now, wake_tick, pdMS_TO_TICKS(1))) {
+                ++context.missed_periods;
+                wake_tick = now; // 不追赶已错过的周期，保证其他任务有运行机会。
+            }
+            vTaskDelayUntil(&wake_tick, pdMS_TO_TICKS(1));
+        } else {
+            vTaskDelay(pdMS_TO_TICKS(1));
+        }
+    }
+}
+
+} // namespace foc::detail

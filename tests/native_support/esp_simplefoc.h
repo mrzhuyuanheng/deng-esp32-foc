@@ -16,6 +16,7 @@ inline bool fake_driver_ok = true, fake_calibration_ok = true;
 inline int fake_sensor_fail_axis = -1, fake_driver_fail_axis = -1, fake_calibration_fail_axis = -1;
 inline int fake_current_fail_axis = -1;
 inline unsigned fake_calibrations = 0;
+inline bool fake_in_console = false;
 inline std::function<void(unsigned)> fake_delay_hook;
 inline std::function<void()> fake_calibration_hook;
 inline int64_t fake_time_us = 0;
@@ -63,6 +64,7 @@ public:
 
     float getSensorAngle() override
     {
+        assert(!fake_in_console); // 串口任务只能读快照，不能访问 I2C。
         return axis == fake_sensor_fail_axis ? -1 : fake_angle;
     }
 
@@ -142,22 +144,72 @@ public:
     }
 };
 
-struct HardwareSerial
+struct Stream
+{
+    virtual ~Stream() = default;
+
+    virtual int available()
+    {
+        return 0;
+    }
+
+    virtual int read()
+    {
+        return -1;
+    }
+
+    virtual size_t write(uint8_t)
+    {
+        return 1;
+    }
+
+    virtual size_t write(const uint8_t *data, size_t size)
+    {
+        for (size_t i = 0; i < size; ++i) {
+            write(data[i]);
+        }
+        return size;
+    }
+
+    void print(const char *s)
+    {
+        while (*s) {
+            write(static_cast<uint8_t>(*s++));
+        }
+    }
+
+    void println(const char *s)
+    {
+        print(s);
+        write('\n');
+    }
+};
+
+struct HardwareSerial : Stream
 {
     void begin(unsigned long) {}
-
-    void println(const char *) {}
 };
 
 inline HardwareSerial Serial;
 inline std::vector<std::pair<char, std::string>> fake_commands;
 
 // 输入是测试预先拆好的命令 ID 和参数；此替身不验证原生串口协议。
+enum class VerboseMode
+{
+    nothing,
+    on_request,
+    user_friendly,
+    machine_readable
+};
+
 class Commander
 {
 public:
-    Commander(HardwareSerial&, char = '\n', bool = false) {}
+    Commander(Stream& stream, char = '\n', bool = false) : com_port(&stream) {}
 
+    Stream *com_port;
+
+    VerboseMode verbose = VerboseMode::user_friendly;
     int decimal_places = 3;
 
     void scalar(float *v, char *s)
@@ -183,6 +235,13 @@ public:
         }
     }
 
+    void run(char *line)
+    {
+        if (callbacks.count(*line)) {
+            callbacks[*line](line + 1);
+        }
+    }
+
     std::map<char, void (*)(char *)> callbacks;
 };
 class BLDCMotor;
@@ -203,6 +262,7 @@ public:
     unsigned phase_updates = 0;
     float voltage_limit = 0, voltage_sensor_align = 0, current_limit = 0, velocity_limit = 0;
     float shaft_angle = 0, shaft_velocity = 0, current_sp = 0, target = 0;
+    float target_at_foc = 0;
 
     struct DQ
     {
@@ -264,11 +324,13 @@ public:
 
     void loopFOC()
     {
+        assert(!fake_in_console);
         if (sensor) {
             sensor->update();
         }
         if (enabled) {
             ++phase_updates;
+            target_at_foc = target;
             fake_loop_setpoint = current_sp;
             current.q = current_sp;
         }
@@ -277,6 +339,7 @@ public:
 
     void move(float v)
     {
+        assert(!fake_in_console);
         target = v;
         if (enabled) {
             current_sp = v;

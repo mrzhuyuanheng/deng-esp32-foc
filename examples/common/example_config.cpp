@@ -44,6 +44,11 @@ bool valid_config(const ExampleConfig& config)
         return false;
     }
 
+    if (config.move_before_foc && (config.motion != MotionControlType::torque ||
+                                   config.target_mapping != TargetMapping::direct)) {
+        return false;
+    }
+
     // 当前开环不使用编码器或电流采样，因此只支持电压控制。
     return config.motion != MotionControlType::velocity_openloop ||
            (config.torque == TorqueControlType::voltage &&

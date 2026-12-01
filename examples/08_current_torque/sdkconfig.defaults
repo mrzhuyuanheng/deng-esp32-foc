@@ -1,4 +1,6 @@
 # Common defaults live at repository root. Override motor settings via menuconfig.
+# More computation headroom for the 1 ms control task; not a hard deadline guarantee.
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
 CONFIG_FOC_BUS_MV=12000
 CONFIG_FOC_OUTPUT_MV=3000
 CONFIG_FOC_ALIGN_MV=3000

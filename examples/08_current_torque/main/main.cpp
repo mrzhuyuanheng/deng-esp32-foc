@@ -6,6 +6,7 @@ extern "C" void app_main(void)
     foc::ExampleConfig config;
     config.name = "08_current_torque";
     config.axes = 1;
+    config.move_before_foc = true;
 
     config.motion = MotionControlType::torque;
     config.torque = TorqueControlType::foc_current;
