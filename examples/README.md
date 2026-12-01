@@ -14,11 +14,12 @@
 | [11_svpwm_current](11_svpwm_current/README.md) | 单电机 SVPWM 电流力矩 | 第十一章单电机扩展 |
 | [11_dual_svpwm_current](11_dual_svpwm_current/README.md) | 双电机 SVPWM 电流力矩 | 第十一章双电机示例；原目录重复 .ino 合并 |
 
-表中每个目录都是独立ESP-IDF工程，直接使用原生SimpleFOC与Commander。
+表中每个目录都是独立ESP-IDF工程。10个控制main.cpp只保留配置和调用，
+公共执行函数直接使用原生SimpleFOC与Commander；00保留独立只读诊断。
 单轴T设置目标，双轴T/U分别设置M0/M1，R查询，?列出命令，输入回显开启。
 控制例程上电自动运行/校准，目标初始为0；位置模式可能继续回零。
 00始终禁止输出，仅提供R查询；05开环保留默认10秒运行时限。
-common只剩Kconfig、电流参数解析头文件和README，不是应用框架。
+common包含配置接口example.hpp和执行实现example.cpp，以及Kconfig、电流参数解析头文件和README。
 BSP独立示例见[board_info](../components/dengfoc_v4/examples/board_info/README.md)。
 
 激活仓库外的 ESP-IDF 5.5.2 环境后，从仓库根目录运行：

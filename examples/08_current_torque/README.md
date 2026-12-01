@@ -4,9 +4,10 @@ dq 电流闭环，目标为 Iq。对应：第八章。
 
 ## 工程结构
 
-这是独立 ESP-IDF 工程。`main/main.cpp` 直接展示原生组件对象、参数、初始化和控制循环，
-使用 `esp_simplefoc` 与原生 Commander，不经过共享应用运行器。
-`examples/common` 只提供共用 Kconfig 和电流参数解析；BSP 提供引脚与共享电源使能。
+这是独立ESP-IDF工程。`main/main.cpp`只配置原生控制类型、轴数、调制方式和目标映射，
+随后调用 `foc::run(config)`。公共初始化、校准、Commander回调和单循环位于
+[common/example.cpp](../common/example.cpp)，配置接口见[example.hpp](../common/example.hpp)。
+电压、极对数、PI与限值仍来自menuconfig；BSP提供引脚与共享电源使能。
 
 使用原生 AS5600；I2C 由它管理，不再调用 BSP 的总线初始化/销毁。
 相电流由原生 InlineCurrentSense 采样，dq 电流控制由 SimpleFOC 执行。
@@ -64,4 +65,7 @@ T0
 ## 深入阅读
 
 - [源码、ADC采样与电压参数讨论记录](current-sense-and-voltage-notes.md)
-- [main.cpp 139行逐行讲解与采样流程图（HTML）](foc08-line-by-line.html)
+- [重构前展开版139行逐行讲解与采样流程图（历史HTML）](foc08-line-by-line.html)
+
+当前main.cpp为带注释的配置入口。上述139行HTML保留为9a701ba版本的展开式教学快照；
+当前初始化与ADC调用位置应在[common/example.cpp](../common/example.cpp)中查找init_axis与控制循环。

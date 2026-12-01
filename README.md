@@ -41,7 +41,7 @@ idf.py build flash monitor
 components/dengfoc_v4/   可独立引用的BSP：板级描述、共享使能和双I2C总线
   include/bsp/          C/C++公共接口，入口esp-bsp.h
   examples/board_info/  只依赖BSP的独立C示例
-examples/common/        共用Kconfig、电流采样参数解析及说明
+examples/common/        配置接口、公共原生初始化/循环、Kconfig及电流参数解析
 examples/<name>/        11个可独立构建的课程示例
 cmake/                  示例共享构建设置
 docs/datasheets/         器件手册、来源与 SHA256
@@ -78,4 +78,5 @@ ctest --test-dir build/host --output-on-failure
 GitHub 上传：这是本地 Git 仓库，尚未配置 remote。先在 GitHub 创建空仓库，再按网页提示
 添加 origin 并推送 main。请确认 docs 中第三方 PDF 的再分发条件；各手册版权归原作者。
 
-全部示例的控制过程直接在main.cpp阅读：T设置M0目标，双轴U设置M1，R查询，?列出命令。
+控制示例的main.cpp只包含配置和调用，原生控制过程统一在examples/common/example.cpp阅读。
+00保留独立诊断入口。T设置M0目标，双轴U设置M1，R查询，?列出命令。

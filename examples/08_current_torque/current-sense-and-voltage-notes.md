@@ -2,6 +2,11 @@
 
 整理日期：2026-12-01。
 
+> 版本说明：以下main.cpp行号、展开代码和HTML对应提交9a701ba的139行版本。
+> 当前入口已改成配置与调用；实际初始化、Commander和采样循环位于
+> [common/example.cpp](../common/example.cpp)，配置结构位于[example.hpp](../common/example.hpp)。
+> ADC引脚传递和原生组件原理仍适用，请按函数名定位现行实现。
+
 本文整理最近四次讨论：
 
 1. `main.cpp` 逐行说明，以及电流采样和 ADC 引脚传递。

@@ -4,9 +4,9 @@
 
 ## 工程结构
 
-这是独立 ESP-IDF 工程。`main/main.cpp` 直接展示原生组件对象、参数、初始化和控制循环，
-使用 `esp_simplefoc` 与原生 Commander，不经过共享应用运行器。
-`examples/common` 只提供共用 Kconfig 和电流参数解析；BSP 提供引脚与共享电源使能。
+这是独立ESP-IDF诊断工程，保留自己的原生传感器、ADC和Commander单循环。
+不调用控制例程的公共执行函数，也不会创建或使能电机。
+common仅为此例提供Kconfig和电流参数解析；BSP提供引脚与共享使能初始化。
 
 使用两个原生 AS5600 和两个 InlineCurrentSense。没有 BLDCMotor/PWM 驱动对象，
 不执行 initFOC、不开启共享使能；ADC 不需要关联 PWM 驱动即可初始化。

@@ -4,6 +4,7 @@
 
 使用外部ESP-IDF5.5.x，仓库基线为5.5.2，固定esp_simplefoc1.4.2。
 本工程不用Arduino IDE或Arduino core，SDK不放进项目目录。
+控制main.cpp只保留配置和调用，共用examples/common/example.cpp；00诊断仍独立。
 激活IDF环境后，进入对应examples/<name>目录：
 
 ```sh

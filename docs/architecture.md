@@ -2,33 +2,37 @@
 
 ## 工程结构
 
-所有示例采用官方foc_velocity_control风格：main.cpp直接声明原生对象、配置参数、初始化，
-在一个任务循环里调用loopFOC、move、command.run。没有共享应用运行器或独立RX任务。
-05开环也调用loopFOC更新PWM（arduino-foc2.4要求）；00仅检测编码器/电流，不创建电机或PWM对象。
+10个控制例程的main.cpp只配置ExampleConfig并调用foc::run；原生对象初始化、校准、
+Commander和单任务循环统一在common/example.cpp。00保留独立诊断入口，不链接电机执行代码。
 
-- `components/dengfoc_v4`：板级引脚、物理参数、共享电源使能和可独立使用的I2C API。
-- `examples/<name>/main/main.cpp`：本例控制模式、校准、原生Commander回调和控制循环。
-- `examples/common/Kconfig.projbuild`：共用参数定义。
-- `examples/common/current_sense_settings.hpp`：电阻与增益的默认/覆盖值解析。
-- `esp_simplefoc`：原生电机、PWM、AS5600、ADC、电流控制和Commander。
+- `components/dengfoc_v4`：引脚、板级参数、共享使能和独立I2C API。
+- `examples/<name>/main/main.cpp`：模式、轴数、调制方式与目标映射。
+- `examples/common/example.hpp`：原生枚举配置接口。
+- `examples/common/example.cpp`：原生对象生命周期、初始化/校准、Commander与循环。
+- `examples/common/example_config.cpp`：配置校验、目标单位/限值及原生参数赋值；example_config.hpp仅供内部调用。
+- `examples/common/Kconfig.projbuild`：参数定义，数值仍由sdkconfig提供。
+- `examples/common/current_sense_settings.hpp`：电阻/增益默认与覆盖值解析。
 
 ```mermaid
 flowchart TD
-  E[各示例 main.cpp] --> F[esp_simplefoc 原生组件]
-  E --> B[dengfoc_v4 BSP]
-  E --> C[common 参数定义与小工具]
-  F --> I[外部 ESP-IDF SDK]
-  B --> I
-  T[BSP board_info 独立示例] --> B
+  E[10个控制例程 main 配置] --> C[common example.cpp]
+  C --> F[原生 SimpleFOC 与 Commander]
+  C --> B[dengfoc_v4 BSP]
+  D[00 独立诊断] --> F
+  D --> B
+  T[BSP board_info] --> B
 ```
 
-## 构建边界
+## 构建边界与生命周期
 
-示例根CMakeLists包含cmake/example.cmake，注册BSP并加载外部IDF构建系统。
-每个main/CMakeLists直接注册main.cpp；电流示例添加common私有include路径。
-每个main/idf_component.yml声明固定esp_simplefoc依赖，Kconfig引用common参数。
-SDK位于仓库外，示例各自拥有build、sdkconfig和dependencies.lock。
-BSP独立示例不依赖SimpleFOC；BSP可单独复制复用。
+各控制main/CMakeLists将main.cpp、common/example.cpp和common/example_config.cpp编入main组件，并加入common私有头路径。
+00仅编译自身main.cpp。示例根CMakeLists继续加载cmake/example.cmake和独立依赖manifest。
+common不是单独组件；所有工程仍各自拥有sdkconfig、build和依赖锁文件。
+
+公共上下文保存配置副本、原生Commander和最多两轴。每轴用optional原位持有原生对象，
+仅在初始化时构造所需设备，没有动态分配对象的控制循环，也没有额外串口任务。
+run每次上电只允许调用一次，重复调用不重建资源。无新命令协议、传感器实现或故障状态机。
+不合法轴数/枚举/目标映射组合在初始化电机之前被拒绝。
 
 ## 资源与启动
 
