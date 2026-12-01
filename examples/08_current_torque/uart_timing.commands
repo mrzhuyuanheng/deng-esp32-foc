@@ -1,0 +1,24 @@
+expect --timeout 40 ready: T
+send T0
+sleep 1
+send D0
+sleep 2
+send D
+expect --timeout 5 timing period
+send D0
+sleep 0.2
+send R
+send R
+send R
+send R
+send R
+send R
+send R
+send R
+send R
+send R
+sleep 1
+send D
+expect --timeout 5 timing period
+sleep 0.2
+exit
