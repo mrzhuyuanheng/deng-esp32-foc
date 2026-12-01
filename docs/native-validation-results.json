@@ -1,0 +1,92 @@
+{
+  "date": "2026-12-01",
+  "sdk": "v5.5.4-1037-g1576525dac",
+  "esp_simplefoc": "1.4.2",
+  "arduino_foc": "2.4.0~1",
+  "host_tests": {
+    "passed": 55,
+    "failed": 0,
+    "scope": "real example startup/loop/callbacks against fake hardware and FOC; no physical or UART protocol verification"
+  },
+  "flashed": false,
+  "hardware_verified": false,
+  "examples": [
+    {
+      "example": "00_board_check",
+      "build": "passed",
+      "binary_bytes": 433152,
+      "binary_sha256": "731d1246bb1535dbe07ae4806b4dc3b0ef736bca8c698cf707723751e7e6a71a",
+      "main_sha256": "2e9fba137d844216ec80e2011a6dcd72b44c5ab19be878a154b40b550e59bdd4"
+    },
+    {
+      "example": "05_openloop_velocity",
+      "build": "passed",
+      "binary_bytes": 436416,
+      "binary_sha256": "3c876212fa392c044a169cb08f7940f6d3d776b4db4e4622db53259b64f984c2",
+      "main_sha256": "5f2b4a957288c88fa6c9cd512dcf4fdc050e63ac793088257580182c831a6482"
+    },
+    {
+      "example": "06_position_voltage",
+      "build": "passed",
+      "binary_bytes": 455824,
+      "binary_sha256": "6e3ab61ddb506a68e76f2cb4854128c8d27e0d5c415bfd64f435464bca2c57b1",
+      "main_sha256": "74677db0d5cc4bc9f278cc7f77b9a0abc3f6b17775a70f375b1126d022e11567"
+    },
+    {
+      "example": "07_velocity_voltage",
+      "build": "passed",
+      "binary_bytes": 455728,
+      "binary_sha256": "eee476c2a80c337ba5e1deb462265d9ca156f093a1eacd07fc414cd9e13765b5",
+      "main_sha256": "05dbd042f3c7a04ebc1d764247d42db1f3e3a260f74e7ea9d4bb5f83349ebdb1"
+    },
+    {
+      "example": "08_current_torque",
+      "build": "passed",
+      "binary_bytes": 469472,
+      "binary_sha256": "83ddc6b2459fb3c68997768699cc21c3b910d9faa582d4ed46050b073b6cd917",
+      "main_sha256": "ee4f99feb6ce988ede0354428e5e3bf7111581d66840f21a10ab1ee6a6d3853d"
+    },
+    {
+      "example": "09_velocity_current",
+      "build": "passed",
+      "binary_bytes": 469504,
+      "binary_sha256": "bdc13d79ada7596490e637d92c097be2a58cce66e266f3abd6f54f5051d8c137",
+      "main_sha256": "017a6a40caa6d8908408b8b2f45925cf9e2698c9b5af911f7c18699f8631639f"
+    },
+    {
+      "example": "09_position_current",
+      "build": "passed",
+      "binary_bytes": 469520,
+      "binary_sha256": "ce4547b77c6b944023e07b1b038089bc25e91be61fbb030fd13bcc4f28b992b6",
+      "main_sha256": "c4c648bf09a76777930268e618a805be5ee70e98552a1dc8cca74864a0bdcaad"
+    },
+    {
+      "example": "09_position_torque",
+      "build": "passed",
+      "binary_bytes": 469616,
+      "binary_sha256": "a6c0c8eca712f37ee0a2751579692dccd91e560edb01543b1b85a383ad6ddeaf",
+      "main_sha256": "c9f5a126d831c5f48c3d18991c459de2b027b1c03810953bdb284f118ff9df7a"
+    },
+    {
+      "example": "10_dual_position_current",
+      "build": "passed",
+      "binary_bytes": 469920,
+      "binary_sha256": "95c5359cfdcf6a2e185e58983492afd9e4497f92b517f55573bb4a8f2c0c1b8f",
+      "main_sha256": "04a12ba537a17c71e62445f9781ecd7cb20c278028f9604200ed28bca8b211aa"
+    },
+    {
+      "example": "11_svpwm_current",
+      "build": "passed",
+      "binary_bytes": 469472,
+      "binary_sha256": "bfa07cba9f0ef523e7f16942d882540b9852f06d2df63294da834134b6e51f37",
+      "main_sha256": "71deec14a14ce3d97f78ed39ed26ab802ed74b29f8b87974807acb538e9be596"
+    },
+    {
+      "example": "11_dual_svpwm_current",
+      "build": "passed",
+      "binary_bytes": 469872,
+      "binary_sha256": "ff07fa4e459e78d2b09edf451b6454ce4addad6536a950daec726ab6a9ff6d12",
+      "main_sha256": "ddf04505ea1e398d5f5c4a77f1d313dabab8888870a2fbd32f9780b9da476312"
+    }
+  ]
+}

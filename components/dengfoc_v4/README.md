@@ -73,7 +73,7 @@ void app_main(void) {
   `bsp_motor_gate_emergency_stop()` 关使能并递增代数；普通disable不递增。
 - I2C生命周期由同一控制上下文串行管理。init/deinit幂等；句柄由BSP拥有，调用者借用。
   释放前停止事务并移除所有设备；删除失败时BSP保留句柄。不要自行删除借用的bus。
-- BSP只管理总线；AS5600读写和SimpleFOC Sensor适配在电机示例层。
+- BSP只管理总线；FOC示例直接使用原生AS5600自行管理总线，不调用BSP的I2C初始化/销毁。
 - 不要让其他代码同时接管GPIO12、I2C控制器，或在PWM驱动启动后重新配置其引脚。
 
 ## 验证与许可

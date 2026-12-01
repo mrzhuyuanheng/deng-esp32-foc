@@ -16,8 +16,9 @@
 4. 明确实际串口后，运行 `idf.py -p COM5 flash monitor`。
 5. 手动转动电机检查编码器，再依次选择开环、速度、电流和双电机示例。
 
-所有示例上电保持公共使能关闭。串口 `start` 才启动校准/控制，`stop` 同时关闭两路电机。
-本仓库没有自动烧录脚本，也没有上电自动转动。
+**全部控制例程采用原生SimpleFOC与Commander，上电自动运行/校准，初始目标为0。**
+校准会转动电机，位置模式还可能继续回到零位置；00_board_check始终禁止输出。
+05开环无需校准，保留默认10秒运行时限。本仓库没有自动烧录脚本。
 
 与普通 ESP-IDF 工程一样，也可以合并编译、烧录和监视命令：
 
@@ -40,7 +41,7 @@ idf.py build flash monitor
 components/dengfoc_v4/   可独立引用的BSP：板级描述、共享使能和双I2C总线
   include/bsp/          C/C++公共接口，入口esp-bsp.h
   examples/board_info/  只依赖BSP的独立C示例
-examples/common/        示例共用的命令、状态、SimpleFOC接入和调度源码
+examples/common/        共用Kconfig、电流采样参数解析及说明
 examples/<name>/        11个可独立构建的课程示例
 cmake/                  示例共享构建设置
 docs/datasheets/         器件手册、来源与 SHA256
@@ -51,7 +52,7 @@ tools/                  结构与资料完整性检查
 
 - [全部示例](examples/README.md)
 - [BSP独立使用](components/dengfoc_v4/README.md)
-- [示例共享代码与阅读顺序](examples/common/README.md)
+- [共用参数说明](examples/common/README.md)
 - [架构与扩展](docs/architecture.md)
 - [参数及串口命令](docs/bringup.md)
 - [资料与手册](docs/datasheets/README.md)
@@ -76,3 +77,5 @@ ctest --test-dir build/host --output-on-failure
 
 GitHub 上传：这是本地 Git 仓库，尚未配置 remote。先在 GitHub 创建空仓库，再按网页提示
 添加 origin 并推送 main。请确认 docs 中第三方 PDF 的再分发条件；各手册版权归原作者。
+
+全部示例的控制过程直接在main.cpp阅读：T设置M0目标，双轴U设置M1，R查询，?列出命令。
