@@ -1,36 +1,57 @@
 #!/usr/bin/env python3
-"""Checks architectural boundaries and independent example entry points."""
+"""Check native example entry points, the independent diagnostic and BSP boundaries."""
 from pathlib import Path
-import json, re
+import json
+import re
+
 root = Path(__file__).resolve().parents[1]
-examples = json.loads((root/'examples/index.json').read_text(encoding='utf-8'))
-for e in examples:
-    d = root/'examples'/e['name']
-    for f in ['CMakeLists.txt', 'sdkconfig.defaults', 'README.md', 'main/CMakeLists.txt',
-              'main/main.cpp', 'main/idf_component.yml', 'main/Kconfig.projbuild']:
-        assert (d/f).is_file(), d/f
-    s = (d/'main/main.cpp').read_text(encoding='utf-8')
-    assert 'Commander command' in s and 'command.run()' in s, d
-    assert 'foc::run_example' not in s, d
-    cmake = (d/'main/CMakeLists.txt').read_text(encoding='utf-8')
-    assert 'example_main.cmake' not in cmake, d
-    if e['mode'] == 'diagnostics':
-        assert 'bsp_motor_gate_enable' not in s and 'BLDCMotor' not in s, d
+examples = json.loads((root / 'examples/index.json').read_text(encoding='utf-8'))
+required_example_files = [
+    'CMakeLists.txt', 'sdkconfig.defaults', 'README.md', 'main/CMakeLists.txt',
+    'main/main.cpp', 'main/idf_component.yml', 'main/Kconfig.projbuild',
+]
+
+for example in examples:
+    directory = root / 'examples' / example['name']
+    for name in required_example_files:
+        assert (directory / name).is_file(), directory / name
+
+    source = (directory / 'main/main.cpp').read_text(encoding='utf-8')
+    cmake = (directory / 'main/CMakeLists.txt').read_text(encoding='utf-8')
+    if example['mode'] == 'diagnostics':
+        # Diagnostics must not acquire a path that initializes/enables motors.
+        assert 'Commander command' in source and 'command.run()' in source, directory
+        assert 'bsp_motor_gate_enable' not in source and 'BLDCMotor' not in source, directory
+        assert 'example.cpp' not in cmake, directory
     else:
-        assert 'BLDCMotor' in s and ('move(' in s or '->move(' in s), d
-        if e['mode'] != 'open_velocity':
-            assert 'AS5600' in s and 'initFOC()' in s and 'loopFOC()' in s, d
-bsp = root/'components/dengfoc_v4'
-for f in ['CMakeLists.txt', 'idf_component.yml', 'README.md', 'include/bsp/esp-bsp.h',
-          'include/bsp/dengfoc_v4.h', 'include/bsp/config.h',
-          'examples/board_info/main/main.c']:
-    assert (bsp/f).is_file(), bsp/f
-for folder in [bsp/'include', bsp/'src']:
+        assert 'foc::ExampleConfig config' in source and 'foc::run(config)' in source, directory
+        assert all(field in source for field in ['config.motion', 'config.torque', 'config.modulation']), directory
+        assert 'loopFOC(' not in source and 'command.run(' not in source, directory
+        assert 'example.cpp' in cmake and 'example_config.cpp' in cmake, directory
+
+# The BSP remains independently reusable without the FOC application.
+bsp = root / 'components/dengfoc_v4'
+for name in [
+    'CMakeLists.txt', 'idf_component.yml', 'README.md', 'include/bsp/esp-bsp.h',
+    'include/bsp/dengfoc_v4.h', 'include/bsp/config.h', 'examples/board_info/main/main.c',
+]:
+    assert (bsp / name).is_file(), bsp / name
+for folder in [bsp / 'include', bsp / 'src']:
     assert folder.is_dir(), folder
-    for p in folder.rglob('*'):
-        if p.suffix in {'.c', '.h', '.cpp', '.hpp'}:
-            assert not re.search(r'#include\s*[<"](?:foc/|esp_simplefoc|SimpleFOC|Arduino)',
-                                 p.read_text(encoding='utf-8')), p
-common = root/'examples/common'
-assert {p.name for p in common.iterdir()} == {'Kconfig.projbuild', 'README.md', 'current_sense_settings.hpp'}
-print(f'PASS: {len(examples)} native FOC examples; standalone BSP; minimal common directory')
+    for path in folder.rglob('*'):
+        if path.suffix in {'.c', '.h', '.cpp', '.hpp'}:
+            assert not re.search(
+                r'#include\s*[<"](?:foc/|esp_simplefoc|SimpleFOC|Arduino)',
+                path.read_text(encoding='utf-8'),
+            ), path
+
+common = root / 'examples/common'
+assert {path.name for path in common.iterdir()} == {
+    'Kconfig.projbuild', 'README.md', 'current_sense_settings.hpp',
+    'example.hpp', 'example.cpp', 'example_config.hpp', 'example_config.cpp',
+}
+shared = (common / 'example.cpp').read_text(encoding='utf-8')
+assert all(call in shared for call in [
+    'motor.loopFOC()', 'motor.move(target)', 'context.command.run()',
+])
+print(f'PASS: {len(examples) - 1} configured native motor examples; independent diagnostics and BSP')

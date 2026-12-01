@@ -9,6 +9,7 @@
 #include <cmath>
 #include <cstdio>
 
+// 诊断例程仅创建传感器和 ADC 对象；不创建电机或 PWM 驱动。
 AS5600 sensor0(static_cast<i2c_port_t>(BSP_M0_I2C_PORT),
                static_cast<gpio_num_t>(BSP_M0_I2C_SCL),
                static_cast<gpio_num_t>(BSP_M0_I2C_SDA));
@@ -27,6 +28,7 @@ Commander command(Serial, '\n', true);
 void on_status(char *)
 {
     for (unsigned axis = 0; axis < 2; ++axis) {
+        // 原生单圈角度读失败返回负数；readable 只表示通信成功。
         const float angle = sensors[axis]->getSensorAngle();
         const auto phase = currents[axis]->getPhaseCurrents();
         std::printf(
@@ -63,12 +65,14 @@ extern "C" void app_main(void)
             std::printf("M%u AS5600 failed\n", axis);
             return;
         }
-        // Native inline ADC initialization does not require a linked PWM driver.
+        // InlineCurrentSense 可在没有 PWM 驱动时初始化 ADC 并测零点。
+        // 此处不做需要电机通电的相序/极性校准。
         if (!currents[axis]->init()) {
             std::printf("M%u current sense failed\n", axis);
             return;
         }
     }
+    // 仅注册只读查询；没有 T/U 目标命令，也没有任何使能路径。
     command.add('R', on_status, "angles, unaligned phase currents and zero offsets");
     std::puts("ready: R | ?; automatic status each second; no motion commands");
     int64_t last_report = 0;

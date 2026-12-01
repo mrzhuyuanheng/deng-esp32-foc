@@ -52,6 +52,10 @@ add_settings_test(settings_both_overrides 5 20 0.005f 20 true true)
 
 function(add_native_example name axes mode controller torque current modulation)
     add_executable(native_${name} native_example_tests.cpp ../components/dengfoc_v4/src/board_config.c)
+    if(NOT mode EQUAL 0)
+        target_sources(native_${name} PRIVATE
+            ../examples/common/example.cpp ../examples/common/example_config.cpp)
+    endif()
     target_include_directories(native_${name} PRIVATE native_support ../examples/common ../components/dengfoc_v4/include)
     target_compile_features(native_${name} PRIVATE cxx_std_17)
     target_compile_definitions(native_${name} PRIVATE
@@ -92,3 +96,17 @@ add_native_example(09_position_torque 1 7 torque foc_current 1 SinePWM)
 add_native_example(10_dual_position_current 2 6 angle foc_current 1 SinePWM)
 add_native_example(11_svpwm_current 1 4 torque foc_current 1 SpaceVectorPWM)
 add_native_example(11_dual_svpwm_current 2 4 torque foc_current 1 SpaceVectorPWM)
+
+add_executable(example_config_tests example_config_tests.cpp
+    ../examples/common/example.cpp ../examples/common/example_config.cpp
+    ../components/dengfoc_v4/src/board_config.c)
+target_include_directories(example_config_tests PRIVATE native_support ../examples/common ../components/dengfoc_v4/include)
+target_compile_features(example_config_tests PRIVATE cxx_std_17)
+if(MSVC)
+    target_compile_options(example_config_tests PRIVATE /UNDEBUG)
+else()
+    target_compile_options(example_config_tests PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+endif()
+foreach(case RANGE 0 11)
+    add_test(NAME invalid_example_config_${case} COMMAND example_config_tests ${case})
+endforeach()
