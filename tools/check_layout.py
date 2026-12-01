@@ -10,10 +10,16 @@ for e in examples:
               'main/main.cpp', 'main/idf_component.yml', 'main/Kconfig.projbuild']:
         assert (d/f).is_file(), d/f
     s = (d/'main/main.cpp').read_text(encoding='utf-8')
-    assert f'Mode::{e["mode"]}' in s
-    assert 'foc::run_example' in s
-    p = d/'main/main.cpp'
-    assert not re.search(r'GPIO_NUM_|ledc|mcpwm|Arduino.h', p.read_text(encoding='utf-8')), p
+    assert 'Commander command' in s and 'command.run()' in s, d
+    assert 'foc::run_example' not in s, d
+    cmake = (d/'main/CMakeLists.txt').read_text(encoding='utf-8')
+    assert 'example_main.cmake' not in cmake, d
+    if e['mode'] == 'diagnostics':
+        assert 'bsp_motor_gate_enable' not in s and 'BLDCMotor' not in s, d
+    else:
+        assert 'BLDCMotor' in s and ('move(' in s or '->move(' in s), d
+        if e['mode'] != 'open_velocity':
+            assert 'AS5600' in s and 'initFOC()' in s and 'loopFOC()' in s, d
 bsp = root/'components/dengfoc_v4'
 for f in ['CMakeLists.txt', 'idf_component.yml', 'README.md', 'include/bsp/esp-bsp.h',
           'include/bsp/dengfoc_v4.h', 'include/bsp/config.h',
@@ -25,12 +31,6 @@ for folder in [bsp/'include', bsp/'src']:
         if p.suffix in {'.c', '.h', '.cpp', '.hpp'}:
             assert not re.search(r'#include\s*[<"](?:foc/|esp_simplefoc|SimpleFOC|Arduino)',
                                  p.read_text(encoding='utf-8')), p
-# The shared command/state code remains host-testable; application files may use IDF.
-portable = list((root/'examples/common/include/foc').glob('*.hpp'))
-portable.extend(root/'examples/common/src'/name
-                for name in ['session.cpp', 'session.hpp', 'control_types.hpp'])
-for p in portable:
-    assert p.is_file(), p
-    assert not re.search(r'#include\s*[<"](?:esp_|driver/|freertos/|bsp/|Arduino|SimpleFOC)',
-                         p.read_text(encoding='utf-8')), p
-print(f'PASS: {len(examples)} FOC examples; standalone BSP; portable command/state code')
+common = root/'examples/common'
+assert {p.name for p in common.iterdir()} == {'Kconfig.projbuild', 'README.md', 'current_sense_settings.hpp'}
+print(f'PASS: {len(examples)} native FOC examples; standalone BSP; minimal common directory')

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Format/check only shared example C++ sources with clang-format 19."""
+"""Format/check all example C++ sources with clang-format 19."""
 from pathlib import Path
 import argparse
 import os
@@ -20,14 +20,13 @@ except (OSError, subprocess.CalledProcessError) as error:
 if not re.search(r'\bversion 19\.', version):
     parser.error('Use clang-format 19 (CI pins 19.1.7) for reproducible formatting.')
 
-files = sorted(p for folder in ['include', 'src']
-               for p in (root/'examples/common'/folder).rglob('*')
-               if p.is_file() and p.suffix in {'.cpp', '.hpp'})
+files = sorted((root/'examples').glob('*/main/*.cpp'))
+files.extend(sorted((root/'examples/common').glob('*.hpp')))
 if not files:
-    parser.error('No shared example C++ sources found.')
+    parser.error('No example C++ sources found.')
 if args.write:
     subprocess.run([args.clang_format, '-style=file', '-i', *map(str, files)], check=True)
-    print(f'Formatted {len(files)} shared example files.')
+    print(f'Formatted {len(files)} example files.')
 else:
     mismatches = []
     for p in files:
@@ -37,4 +36,4 @@ else:
     if mismatches:
         print('Run python3 tools/format_common.py --write for:\n' + '\n'.join(mismatches))
         raise SystemExit(1)
-    print(f'PASS: {len(files)} shared example files match clang-format 19.')
+    print(f'PASS: {len(files)} example files match clang-format 19.')

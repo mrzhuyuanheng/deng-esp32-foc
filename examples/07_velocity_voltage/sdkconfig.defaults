@@ -1,1 +1,4 @@
 # Common defaults live at repository root. Override motor settings via menuconfig.
+
+# Minimum timeout supported by upstream i2c_bus Kconfig.
+CONFIG_I2C_MS_TO_WAIT=50

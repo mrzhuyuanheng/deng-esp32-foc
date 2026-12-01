@@ -1,1 +1,4 @@
 # Common defaults live at repository root. Override motor settings via menuconfig.
+
+# Native i2c_bus minimum configurable wait.
+CONFIG_I2C_MS_TO_WAIT=50
