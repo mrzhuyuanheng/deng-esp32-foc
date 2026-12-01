@@ -5,8 +5,8 @@
 ## 工程结构
 
 这是独立ESP-IDF工程。`main/main.cpp`只配置原生控制类型、轴数、调制方式和目标映射，
-随后调用 `foc::run(config)`。公共初始化、校准、Commander回调和单循环位于
-[common/example.cpp](../common/example.cpp)，配置接口见[example.hpp](../common/example.hpp)。
+随后调用 `foc::run(config)`。公共入口位于[common/example.cpp](../common/example.cpp)，
+控制与校准位于[motor_runtime.cpp](../common/motor_runtime.cpp)，命令位于[command_console.cpp](../common/command_console.cpp)，配置接口见[example.hpp](../common/example.hpp)。
 电压、极对数、PI与限值仍来自menuconfig；BSP提供引脚与共享电源使能。
 
 使用原生 AS5600；I2C 由它管理，不再调用 BSP 的总线初始化/销毁。
@@ -31,7 +31,7 @@ idf.py -p /dev/ttyUSB0 flash monitor
 
 **上电自动初始化和校准，转子会移动；校准成功后初始目标为0。**
 
-Commander使用115200、8N1、无流控，原生字符回显开启。推荐LF换行；CR也可识别，但会提示。
+串口使用115200、8N1、无流控，回车后整行回显，支持LF/CR/CRLF，最多62字节。
 原生输入缓冲20字节，无退格编辑和历史；不要使用旧start/stop/target/status文本命令。
 `?`列出已注册命令，原生`#6`设置回复小数位数，`@`控制输出模式。
 
@@ -51,7 +51,7 @@ T0
 
 ## 验证范围与限制
 
-控制、Commander和输出在同一个任务中执行。校准期间不处理串口，需等待ready后再发目标。
+公共运行时默认将控制、串口接收和发送分成三个任务，查询只读快照；回复拥塞时可丢弃或合并。详见[公共串口说明](../common/README.md#串口约定与复用)。校准期间不处理串口，需等待ready后再发目标。
 此路径不保留旧共享应用的磁场检查、故障锁存、软件过流计数或控制耗时停机。
 原生Sensor跳过负数读数，但不会自动关闭使能；T命令的宽松数字转换不能当作严格机器协议。
 原生I2C等待默认50ms，不同于旧适配的5ms；已有sdkconfig不会自动采用新defaults，
