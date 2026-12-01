@@ -60,3 +60,8 @@ T0
 原生I2C等待默认50ms，不同于旧适配的5ms；已有sdkconfig不会自动采用新defaults，
 可在menuconfig的Bus Options → I2C Bus Options更新等待时间，并保持backward compatibility关闭。
 主机测试与构建验证不代表实际电流响应、控制周期或串口延迟已经通过实物验证。
+
+## 深入阅读
+
+- [源码、ADC采样与电压参数讨论记录](current-sense-and-voltage-notes.md)
+- [main.cpp 139行逐行讲解与采样流程图（HTML）](foc08-line-by-line.html)
