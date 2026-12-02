@@ -96,12 +96,14 @@ void configure_motor(BLDCMotor& motor, const ExampleConfig& config)
     motor.current_limit = CONFIG_FOC_CURRENT_MA / 1000.0f;
     motor.velocity_limit = CONFIG_FOC_SPEED_LIMIT;
 
+    // 速度反馈低通对级联环和力位阻尼项共用：12 位编码器的原始
+    // 速度噪声会直接进入阻尼项，产生力矩抖动；10ms 与参照例程一致。
+    motor.LPF_velocity.Tf = 0.01f;
     // 只有速度/位置级联模式使用速度 PI；直接位置映射不经过此速度环。
     if (config.motion == MotionControlType::velocity || config.motion == MotionControlType::angle) {
         motor.PID_velocity.P = CONFIG_FOC_VELOCITY_P_MILLI / 1000.0f;
         motor.PID_velocity.I = CONFIG_FOC_VELOCITY_I_MILLI / 1000.0f;
         motor.PID_velocity.D = 0;
-        motor.LPF_velocity.Tf = 0.01f;
     }
 
     if (config.motion == MotionControlType::angle) {

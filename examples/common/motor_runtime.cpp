@@ -351,17 +351,37 @@ void run_control_loop(RuntimeExchange& exchange, void (*service_commands)())
             motor.loopFOC();
 
             float target = axis.target;
+            // 12 位编码器量化 + 静摩擦会在目标附近形成黏滑极限环：
+            // 误差小时的输出力矩低于静摩擦，转子不动；力矩随误差积累，
+            // 超过静摩擦后滑过目标，反向重复，表现为小幅左右摆动。
+            // 死区内不再输出修正，换取位置精度（±死区）与静止。
+            const float deadband = CONFIG_FOC_POSITION_DEADBAND_MILLI / 1000.0f;
             if (config.target_mapping != TargetMapping::direct) {
                 // 输入是绝对位置 rad；用位置误差直接产生限幅电压/电流。
                 // 这条路径不走原生 angle 模式的位置—速度级联。
+                // 速度阻尼抑制到位过冲与扰动振荡：纯 P 在低摩擦转子上
+                // 会形成过冲—反向饱和的极限环（参照 DengFOC 力位模式的 D 项）。
                 motor.shaft_angle = motor.shaftAngle();
                 const float bound = config.target_mapping == TargetMapping::position_to_voltage
                                         ? motor.voltage_limit
                                         : motor.current_limit;
-                target =
-                    std::clamp((target - motor.shaft_angle) * CONFIG_FOC_POSITION_P_MILLI / 1000.0f,
-                               -bound,
-                               bound);
+                const float error = target - motor.shaft_angle;
+                // 死区内只保留速度阻尼：输出 0 会让低摩擦转子惯性滑过死区、
+                // 带速度冲出另一侧，形成跨死区的摆动；阻尼项主动刹停。
+                target = std::fabs(error) < deadband
+                             ? std::clamp(-motor.shaft_velocity * CONFIG_FOC_POSITION_D_MILLI / 1000.0f,
+                                          -bound,
+                                          bound)
+                             : std::clamp(error * CONFIG_FOC_POSITION_P_MILLI / 1000.0f -
+                                              motor.shaft_velocity * CONFIG_FOC_POSITION_D_MILLI / 1000.0f,
+                                          -bound,
+                                          bound);
+            } else if (config.motion == MotionControlType::angle && deadband > 0) {
+                // 原生位置—速度级联：死区内把当前角度作为目标，
+                // 速度环输出 0 并由积分器保持零速，同样抑制黏滑摆动。
+                if (std::fabs(target - motor.shaft_angle) < deadband) {
+                    target = motor.shaft_angle;
+                }
             }
 
             if (!immediate) {
