@@ -6,11 +6,15 @@ menu "DengFOC example settings"
     config FOC_OUTPUT_MV
         int "Motor voltage limit (mV)"
         range 100 6000
-        default 1000
+        default 3000
     config FOC_ALIGN_MV
         int "Sensor/current alignment voltage (mV)"
         range 100 3000
-        default 1000
+        default 3000
+        help
+            Alignment voltage must stay below FOC_OUTPUT_MV; the runtime
+            rejects ALIGN > OUTPUT. 3000 mV is validated on DengFOC V4;
+            1000 mV was too weak to move the rotor for sensor alignment.
     config FOC_CURRENT_MA
         int "Current setpoint limit (mA)"
         range 10 3000
@@ -45,23 +49,47 @@ menu "DengFOC example settings"
     config FOC_CURRENT_P_MILLI
         int "Current PI proportional gain x1000 (V/A)"
         range 0 20000
-        default 500
+        default 5000
     config FOC_CURRENT_I_MILLI
         int "Current PI integral gain x1000 (V/A/s)"
         range 0 500000
-        default 10000
+        default 200000
     config FOC_VELOCITY_P_MILLI
         int "Velocity PI P x1000 (V or A per rad/s)"
         range 0 20000
-        default 50
+        default 20
+        help
+            Damping of the velocity loop, DengFOC reference value. On rotors
+            with large inertia the cascade can sway around the target because
+            velocity is only estimated from a quantized encoder; prefer the
+            force-position mapping (09_position_torque) in that case.
     config FOC_VELOCITY_I_MILLI
         int "Velocity PI I x1000"
         range 0 500000
-        default 500
+        default 1000
     config FOC_POSITION_P_MILLI
         int "Position P x1000 (output units/rad)"
         range 0 20000
-        default 2000
+        default 1000
+    config FOC_POSITION_D_MILLI
+        int "Position damping x1000 (output units per rad/s)"
+        range 0 200
+        default 20
+        help
+            Damping on the direct position-error mapping (06/09 force-position
+            examples) and the braking term inside the position deadband.
+            Raise it if the rotor still sways around the target (heavier
+            rotor needs more damping); the DengFOC reference D/P ratio is
+            0.006 s, heavier rotors need more.
+    config FOC_POSITION_DEADBAND_MILLI
+        int "Position deadband x1000 (rad, 0 = disabled)"
+        range 0 500
+        default 20
+        help
+            Inside the deadband no correction is output: encoder quantization
+            plus static friction otherwise produces a stick-slip limit cycle,
+            seen as small oscillation around the target. Trade-off is position
+            accuracy of roughly half the deadband (default ~1.1 deg).
     config FOC_OPENLOOP_TIMEOUT_MS
         int "Maximum uninterrupted open-loop run (ms)"
         range 1000 30000
