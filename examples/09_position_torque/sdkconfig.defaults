@@ -1,4 +1,18 @@
 # Common defaults live at repository root. Override motor settings via menuconfig.
 
+# 校准/电流对齐电压沿用 08 实测值；公共默认 1000 mV 无法可靠带动转子。
+# 运行时要求 ALIGN_MV <= OUTPUT_MV，两者一起覆盖。
+CONFIG_FOC_OUTPUT_MV=3000
+CONFIG_FOC_ALIGN_MV=3000
+
+# 参照 DengFOC 第九章力位模式并针对轻负载加强刚度：P=1.0、限幅 0.2A、
+# 电流 PI 1.25/50。参照的 D=0.003 作用在"度误差"的导数上，折算到 rad/s
+# 等效阻尼约 0.17；这里取 0.1（摆动则调大、太肉则调小）。
+CONFIG_FOC_POSITION_P_MILLI=1000
+CONFIG_FOC_POSITION_D_MILLI=100
+CONFIG_FOC_CURRENT_MA=200
+CONFIG_FOC_CURRENT_P_MILLI=1250
+CONFIG_FOC_CURRENT_I_MILLI=50000
+
 # Native i2c_bus minimum configurable wait.
 CONFIG_I2C_MS_TO_WAIT=50
