@@ -3,6 +3,7 @@
 #include "current_sense_settings.hpp"
 #include "sdkconfig.h"
 #include "bsp/esp-bsp.h"
+#include "driver/i2c_master.h"
 #include "esp_timer.h"
 #include "freertos/task.h"
 #include <algorithm>
@@ -76,6 +77,27 @@ void clear_control_diagnostics()
     }
 }
 
+// i2c_bus v2 在创建前先用 i2c_master_get_bus_handle 探测端口是否已占用，
+// 未占用时会打印 "this port has not been initialized" 的错误级日志（无害但误导）。
+// 这里先用新驱动把总线建好，探测命中后直接复用外部句柄，日志不再出现。
+// 句柄按端口缓存；对象存活至复位，与传感器/电机一致，不做删除。
+i2c_master_bus_handle_t shared_i2c_bus[I2C_NUM_MAX] = {};
+
+bool ensure_i2c_bus(i2c_port_t port, gpio_num_t scl, gpio_num_t sda)
+{
+    if (shared_i2c_bus[port]) {
+        return true;
+    }
+    i2c_master_bus_config_t bus = {};
+    bus.i2c_port = port;
+    bus.scl_io_num = scl;
+    bus.sda_io_num = sda;
+    bus.clk_source = I2C_CLK_SRC_DEFAULT;
+    bus.glitch_ignore_cnt = 7; // 与 AS5600 组件内部配置一致。
+    bus.flags.enable_internal_pullup = true;
+    return i2c_new_master_bus(&bus, &shared_i2c_bus[port]) == ESP_OK;
+}
+
 bool init_axis(unsigned axis_index,
                const bsp_axis_config_t& pins,
                const idf::CurrentSenseSettings& sense_settings)
@@ -83,11 +105,21 @@ bool init_axis(unsigned axis_index,
     auto& context = runtime();
     auto& axis = context.axes[axis_index];
 
-    // 1. 按需初始化编码器。总线由原生 AS5600 拥有，不重复调用 BSP I2C。
+    // 1. 按需初始化编码器。总线由运行时预建，AS5600 复用现有句柄。
     if (context.config.motion != MotionControlType::velocity_openloop) {
-        axis.sensor.emplace(static_cast<i2c_port_t>(pins.i2c_port),
+        const auto i2c_port = static_cast<i2c_port_t>(pins.i2c_port);
+        if (!ensure_i2c_bus(i2c_port,
+                            static_cast<gpio_num_t>(pins.scl),
+                            static_cast<gpio_num_t>(pins.sda))) {
+            std::printf("M%u I2C bus failed\n", axis_index);
+            return false;
+        }
+        axis.sensor.emplace(i2c_port,
                             static_cast<gpio_num_t>(pins.scl),
                             static_cast<gpio_num_t>(pins.sda));
+        // 控制周期 1ms 时，默认速度差分窗口只有 1 LSB/ms（≈1.5 rad/s 台阶），
+        // 速度环和阻尼项吃到的全是量化噪声。用 10ms 窗口把台阶降到 0.15 rad/s。
+        axis.sensor->min_elapsed_time = 0.010f;
         axis.sensor->init();
         const float angle = axis.sensor->getSensorAngle();
         if (!std::isfinite(angle) || angle < 0) {
@@ -171,7 +203,12 @@ bool calibrate()
             motor.enable();
             if (!motor.initFOC()) {
                 stop_motors();
-                std::printf("M%u calibration failed; shared gate disabled\n", axis_index);
+                // 原生 SimpleFOC 调试输出默认静默，这里补充最常见原因：
+                // 校准电压不足时 alignSensor/alignCurrentSense 会失败。
+                std::printf("M%u calibration failed; shared gate disabled "
+                            "(align voltage %ld mV; raise FOC_ALIGN_MV if rotor/sensor/current alignment fails)\n",
+                            axis_index,
+                            static_cast<long>(CONFIG_FOC_ALIGN_MV));
                 return false;
             }
             motor.disable(); // 当前轴校准完先禁用，再处理下一轴。
@@ -252,7 +289,13 @@ bool initialize_motors(const ExampleConfig& requested)
             return false;
         }
     }
-    if (!calibrate()) {
+    // 原生 SimpleFOC 的错误/警告默认静默；仅在校准期间临时启用，
+    // 失败时能看到 alignSensor/alignCurrentSense 的具体原因。
+    // 控制循环阶段关闭，避免串口写入占用 1ms 控制周期。
+    SimpleFOCDebug::enable(&Serial);
+    const bool calibrated = calibrate();
+    SimpleFOCDebug::enable(nullptr);
+    if (!calibrated) {
         return false;
     }
 
