@@ -9,7 +9,7 @@
 控制与校准位于[motor_runtime.cpp](../common/motor_runtime.cpp)，命令位于[command_console.cpp](../common/command_console.cpp)，配置接口见[example.hpp](../common/example.hpp)。
 电压、极对数、PI与限值仍来自menuconfig；BSP提供引脚与共享电源使能。
 
-使用原生 AS5600；I2C 由它管理，不再调用 BSP 的总线初始化/销毁。
+使用原生 AS5600；运行时预建 I2C 总线，AS5600 复用该句柄，不再调用 BSP 的总线初始化/销毁。
 相电流由原生 InlineCurrentSense 采样，dq 电流控制由 SimpleFOC 执行。
 
 ## 构建
@@ -48,6 +48,10 @@ T0
 `T<value>`设置M0目标，`T`查询目标，单位为 **rad**。
 `R`显示目标、实际传给move的值和测量值。数字解析沿用原生scalar，回调拒绝非有限与超限目标。
 该模式是原生angle控制的位置—速度—电流级联。
+位置死区（menuconfig 的 FOC_POSITION_DEADBAND_MILLI，默认 0.02 rad）内不输出修正，
+避免编码器量化+静摩擦造成的目标附近小幅摆动；代价是约半个死区的定位精度。
+**大惯量转子注意**：速度只能由编码器位置差分估计，重负载低速下速度环阻尼不足，
+目标附近可能持续摆动；此时优先使用力位模式 [09_position_torque](../09_position_torque/README.md)（无速度环，P+阻尼+限幅）。
 `Iq_set/Iq/Id/Uq`分别表示电流目标、测量q/d轴电流与q轴电压。
 **T0/U0只设置零目标，不切断驱动电源，也不是急停。** 没有S1/S0状态机。
 
